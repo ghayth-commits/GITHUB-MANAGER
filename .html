@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>SpaceLab Ultimate Suite</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/material-darker.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/markdown/markdown.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/swift/swift.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<style>
+  :root {
+    --bg-page:#f2eede; --card-bg:#fffdf7; --ink:#0a0a0a;
+    --yellow:#ffe14d; --pink:#ff90c8; --blue:#8ecbff; --green:#b8f28b;
+    --red:#ff7b7b; --purple:#c4b5fd; --orange:#fdba74;
+    --border-thick:3px solid var(--ink);
+    --shadow-card:6px 6px 0 var(--ink); --shadow-bubble:4px 4px 0 var(--ink);
+    --shadow-sm:3px 3px 0 var(--ink);
+    --font-main:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+    --console-bg:#0a0a0a; --console-text:#b8f28b;
+  }
+  body.dark-mode {
+    --bg-page:#0f172a; --card-bg:#1e293b; --ink:#e2e8f0;
+    --yellow:#eab308; --pink:#ec4899; --blue:#3b82f6; --green:#22c55e;
+    --red:#ef4444; --purple:#a78bfa; --orange:#fb923c; --console-bg:#000;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{-webkit-font-smoothing:antialiased;}
+  body{
+    background-color:var(--bg-page);font-family:var(--font-main);font-weight:500;
+    color:var(--ink);min-height:100vh;min-height:100dvh;
+    display:flex;align-items:center;justify-content:center;padding:24px;
+    transition:background-color .3s,color .3s;
+  }
+  textarea,input{user-select:text;}
+  input:focus,textarea:focus,button:focus-visible{outline:none;box-shadow:0 0 0 3px var(--ink);}
+  .app-card{
+    width:100%;max-width:1200px;height:900px;max-height:95vh;
+    background-color:var(--card-bg);border:var(--border-thick);
+    box-shadow:var(--shadow-card);display:flex;flex-direction:column;
+    overflow:hidden;position:relative;transition:background-color .3s,border-color .3s;
+  }
+
+  /* ===== SECTION NAV ===== */
+  .section-nav{
+    display:flex;gap:0;background:var(--ink);border-bottom:var(--border-thick);
+    flex-shrink:0;overflow-x:auto;scrollbar-width:none;
+  }
+  .section-nav::-webkit-scrollbar{display:none;}
+  .section-btn{
+    flex:1;min-width:130px;padding:12px 8px;background:transparent;border:none;
+    border-left:2px solid var(--card-bg);font-family:var(--font-main);font-size:12px;
+    font-weight:800;color:var(--card-bg);cursor:pointer;text-transform:uppercase;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+    transition:background .2s,color .2s;white-space:nowrap;
+  }
+  .section-btn:last-child{border-left:none;}
+  .section-btn:hover{background:rgba(255,255,255,.1);}
+  .section-btn.active{background:var(--yellow);color:#0a0a0a;}
+  .section-btn[data-section="android"].active{background:var(--green);}
+  .section-btn[data-section="ios"].active{background:var(--pink);}
+  .section-btn[data-section="web"].active{background:var(--blue);}
+  .nav-dot{width:8px;height:8px;border-radius:50%;background:var(--card-bg);flex-shrink:0;}
+  .section-btn.active .nav-dot{background:#0a0a0a;}
+
+  .section{flex:1;display:flex;flex-direction:column;overflow:hidden;}
+  .section.hidden{display:none;}
+
+  /* ===== HEADER ===== */
+  .app-header{
+    background-color:var(--yellow);border-bottom:var(--border-thick);
+    padding:12px 20px;display:flex;align-items:center;gap:10px;flex-shrink:0;
+    padding-top:calc(env(safe-area-inset-top) + 12px);flex-wrap:wrap;
+    transition:background-color .3s;
+  }
+  .app-header.android{background-color:var(--green);}
+  .app-header.ios{background-color:var(--pink);}
+  .app-header.web{background-color:var(--blue);}
+  .logo-box{
+    width:40px;height:40px;background-color:var(--ink);border:var(--border-thick);
+    display:flex;align-items:center;justify-content:center;color:var(--yellow);
+    font-size:18px;font-weight:800;flex-shrink:0;
+  }
+  .app-header.android .logo-box{color:var(--green);}
+  .app-header.ios .logo-box{color:var(--pink);}
+  .app-header.web .logo-box{color:var(--blue);}
+  .header-title{font-size:16px;font-weight:800;letter-spacing:-.5px;text-transform:uppercase;white-space:nowrap;}
+  .health-badge{
+    background-color:var(--card-bg);border:var(--border-thick);padding:4px 10px;
+    font-size:11px;font-weight:800;text-transform:uppercase;white-space:nowrap;
+    display:flex;align-items:center;gap:4px;
+  }
+  .health-badge .dot{width:8px;height:8px;border-radius:50%;background:var(--red);}
+  .health-badge.ok .dot{background:var(--green);}
+  .health-badge.warn .dot{background:var(--yellow);}
+  .header-actions{margin-right:auto;display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap;}
+  .icon-btn{
+    width:36px;height:36px;background-color:var(--card-bg);border:var(--border-thick);
+    box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:center;
+    font-size:16px;cursor:pointer;transition:transform .1s,box-shadow .1s,background-color .3s;
+  }
+  .icon-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
+  .icon-btn:hover{background:var(--blue);}
+
+  /* ===== TABS ===== */
+  .filter-bar{
+    display:flex;gap:6px;padding:10px 20px;background-color:var(--card-bg);
+    border-bottom:var(--border-thick);flex-shrink:0;overflow-x:auto;scrollbar-width:none;
+  }
+  .filter-bar::-webkit-scrollbar{display:none;}
+  .tab{
+    padding:6px 14px;border:var(--border-thick);background-color:var(--card-bg);
+    font-family:var(--font-main);font-size:12px;font-weight:800;text-transform:uppercase;
+    cursor:pointer;white-space:nowrap;box-shadow:var(--shadow-sm);
+    transition:transform .1s,box-shadow .1s,background-color .3s;
+    display:flex;align-items:center;gap:4px;color:var(--ink);
+  }
+  .tab:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
+  .tab.active{background-color:var(--ink);color:var(--yellow);}
+  .app-header.android ~ .filter-bar .tab.active{color:var(--green);}
+  .app-header.ios ~ .filter-bar .tab.active{color:var(--pink);}
+  .app-header.web ~ .filter-bar .tab.active{color:var(--blue);}
+
+  /* ===== MAIN GRID ===== */
+  .main-wrap{flex:1;display:grid;grid-template-columns:1fr 340px;gap:0;overflow:hidden;}
+  .editor-col{display:flex;flex-direction:column;border-left:var(--border-thick);overflow:hidden;}
+  .side-col{
+    overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;
+    background:var(--card-bg);
+  }
+  .side-col::-webkit-scrollbar{width:8px;}
+  .side-col::-webkit-scrollbar-thumb{background:var(--yellow);border:1px solid var(--ink);}
+
+  /* ===== CONTENT ===== */
+  .content-area{
+    flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;
+    background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(0,0,0,.05) 39px,rgba(0,0,0,.05) 40px);
+    background-size:100% 40px;
+  }
+  body.dark-mode .content-area{
+    background-image:repeating-linear-gradient(0deg,transparent,transparent 39px,rgba(255,255,255,.05) 39px,rgba(255,255,255,.05) 40px);
+  }
+  .content-area::-webkit-scrollbar{width:10px;}
+  .content-area::-webkit-scrollbar-thumb{background:var(--yellow);border:var(--border-thick);}
+
+  /* ===== CARDS ===== */
+  .card{
+    background-color:var(--card-bg);border:var(--border-thick);box-shadow:var(--shadow-bubble);
+    padding:14px;display:flex;flex-direction:column;gap:10px;
+    animation:popIn .25s ease both;
+  }
+  @keyframes popIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+  .card-title{
+    font-size:14px;font-weight:800;color:var(--ink);background-color:var(--yellow);
+    border:var(--border-thick);padding:4px 10px;display:inline-block;
+    align-self:flex-start;box-shadow:var(--shadow-sm);
+  }
+
+  /* ===== INPUTS ===== */
+  .input,.card input[type="text"],.card input[type="password"],.card input[type="search"],
+  .card select,textarea{
+    width:100%;border:var(--border-thick);box-shadow:inset 0 2px 0 rgba(0,0,0,.05);
+    padding:10px 12px;font-family:var(--font-main);font-size:13px;font-weight:500;
+    color:var(--ink);background-color:var(--card-bg);resize:vertical;
+    transition:background-color .3s,color .3s;
+  }
+  textarea{font-family:ui-monospace,monospace;direction:ltr;text-align:left;min-height:100px;}
+  .drop-zone{
+    border:3px dashed var(--ink);padding:16px;text-align:center;cursor:pointer;
+    background:var(--card-bg);transition:.2s;font-size:12px;font-weight:700;
+  }
+  .drop-zone:hover,.drop-zone.drag{background:var(--yellow);color:#0a0a0a;}
+
+  /* ===== BUTTONS ===== */
+  .btn{
+    padding:8px 14px;border:var(--border-thick);box-shadow:var(--shadow-sm);
+    font-family:var(--font-main);font-size:12px;font-weight:800;text-transform:uppercase;
+    cursor:pointer;background-color:var(--card-bg);
+    transition:transform .1s,box-shadow .1s,background-color .3s;
+    display:inline-flex;align-items:center;justify-content:center;gap:4px;color:var(--ink);
+    text-decoration:none;
+  }
+  .btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none!important;box-shadow:var(--shadow-sm)!important;}
+  .btn.primary{background-color:var(--blue);}
+  .btn.success{background-color:var(--green);}
+  .btn.danger{background-color:var(--red);}
+  .btn.yellow{background-color:var(--yellow);}
+  .btn.purple{background-color:var(--purple);}
+  .btn.orange{background-color:var(--orange);}
+  .btn.full{width:100%;}
+
+  /* ===== ROWS ===== */
+  .row{display:flex;gap:8px;flex-wrap:wrap;}
+  .row > *{flex:1;min-width:120px;}
+
+  /* ===== TABLES ===== */
+  .table-wrap{overflow-x:auto;max-height:240px;overflow-y:auto;}
+  table{width:100%;border-collapse:collapse;font-size:11px;}
+  th{background:var(--ink);color:var(--card-bg);padding:6px;text-align:right;position:sticky;top:0;}
+  td{padding:4px;border-bottom:1px solid var(--ink);}
+  .lang-badge{
+    display:inline-block;padding:1px 5px;border:1px solid var(--ink);
+    font-size:10px;font-weight:bold;background:var(--card-bg);color:var(--ink);
+  }
+  .lang-badge.kotlin{background:#7f52ff;color:#fff;border-color:#7f52ff;}
+  .lang-badge.java{background:#f89820;color:#fff;border-color:#f89820;}
+  .lang-badge.xml{background:#2e8b57;color:#fff;border-color:#2e8b57;}
+  .lang-badge.gradle{background:#02303a;color:#fff;border-color:#02303a;}
+  .lang-badge.yaml{background:#6a5acd;color:#fff;border-color:#6a5acd;}
+  .lang-badge.json{background:#f7df1e;color:#000;border-color:#f7df1e;}
+  .lang-badge.swift{background:#f05138;color:#fff;border-color:#f05138;}
+  .lang-badge.html{background:#e34f26;color:#fff;border-color:#e34f26;}
+  .lang-badge.css{background:#1572b6;color:#fff;border-color:#1572b6;}
+  .lang-badge.js{background:#f7df1e;color:#000;border-color:#f7df1e;}
+  .lang-badge.svg{background:#ffb13b;color:#000;border-color:#ffb13b;}
+  .lang-badge.md{background:#083fa1;color:#fff;border-color:#083fa1;}
+  .lang-badge.readme{background:var(--purple);color:#0a0a0a;border-color:var(--ink);}
+
+  /* ===== PROGRESS / CONSOLE ===== */
+  .progress-wrap{
+    width:100%;height:16px;background:var(--card-bg);
+    border:var(--border-thick);overflow:hidden;margin-bottom:10px;
+  }
+  .progress-bar{height:100%;background:var(--green);width:0%;transition:width .3s,background .3s;}
+  .progress-bar.success{background:var(--green);}
+  .progress-bar.error{background:var(--red);}
+  .console{
+    background:var(--console-bg);color:var(--console-text);padding:10px;
+    border:var(--border-thick);box-shadow:var(--shadow-sm);
+    font-family:ui-monospace,monospace;font-size:11px;height:160px;overflow-y:auto;
+    text-align:left;direction:ltr;
+  }
+  .console .line{margin-bottom:3px;}
+  .console .line.error{color:#ef4444;}
+  .console .line.success{color:#22c55e;}
+  .console .line.info{color:#3b82f6;}
+  .console .line.warn{color:#eab308;}
+
+  /* ===== HEALTH ===== */
+  .health-meter{height:12px;background:var(--card-bg);border:var(--border-thick);overflow:hidden;margin-top:6px;}
+  .health-fill{height:100%;width:0%;background:var(--red);transition:width .4s,background .4s;}
+
+  /* ===== LISTS ===== */
+  .history-item,.repo-item,.file-item{
+    padding:8px;border:1px solid var(--ink);margin-bottom:6px;background:var(--card-bg);
+    cursor:pointer;font-size:11px;display:flex;justify-content:space-between;align-items:center;
+    gap:8px;transition:background .2s;
+  }
+  .history-item:hover,.repo-item:hover,.file-item:hover{background:var(--yellow);color:#0a0a0a;}
+  .history-item .meta,.repo-item .meta,.file-item .meta{font-size:9px;opacity:.7;}
+  .repo-item.active{background:var(--blue);color:#0a0a0a;}
+  .item-actions{display:flex;gap:4px;flex-shrink:0;}
+  .mini-btn{
+    padding:4px 8px;font-size:12px;font-weight:800;border:2px solid var(--ink);
+    background:var(--card-bg);cursor:pointer;color:var(--ink);border-radius:4px;
+  }
+  .mini-btn:hover{background:var(--ink);color:var(--card-bg);}
+  .mini-btn.del{color:var(--red);border-color:var(--red);}
+  .mini-btn.del:hover{background:var(--red);color:#fff;}
+
+  /* ===== CHART ===== */
+  .chart{display:flex;align-items:flex-end;gap:4px;height:60px;border:1px solid var(--ink);padding:4px;background:var(--card-bg);}
+  .chart-bar{flex:1;background:var(--blue);border:1px solid var(--ink);min-height:4px;transition:height .3s ease;}
+
+  /* ===== SIDEBAR ===== */
+  .backdrop{
+    position:fixed;inset:0;background-color:rgba(10,10,10,.5);
+    opacity:0;pointer-events:none;transition:opacity .25s ease;z-index:90;
+  }
+  .backdrop.open{opacity:1;pointer-events:auto;}
+  .sidebar{
+    position:fixed;top:0;right:0;bottom:0;width:320px;max-width:85vw;
+    background-color:var(--card-bg);border-left:var(--border-thick);
+    box-shadow:-6px 0 0 var(--ink);transform:translateX(105%);
+    transition:transform .3s cubic-bezier(.4,0,.2,1),background-color .3s;
+    z-index:100;display:flex;flex-direction:column;overflow-y:auto;
+  }
+  .sidebar.open{transform:translateX(0);}
+  .sidebar-header{
+    background-color:var(--pink);border-bottom:var(--border-thick);padding:14px 16px;
+    display:flex;align-items:center;justify-content:space-between;
+    padding-top:calc(env(safe-area-inset-top) + 14px);flex-shrink:0;
+  }
+  .sidebar-title{font-size:14px;font-weight:800;text-transform:uppercase;color:#0a0a0a;}
+  .sidebar-body{padding:14px;display:flex;flex-direction:column;gap:12px;flex:1;}
+  .info-box{
+    border:var(--border-thick);box-shadow:var(--shadow-sm);padding:12px;
+    background-color:var(--blue);color:#0a0a0a;font-size:12px;
+  }
+  .info-box.pink-bg{background-color:var(--pink);}
+  .info-box.purple-bg{background-color:var(--purple);}
+  .info-box.green-bg{background-color:var(--green);}
+  .info-box-title{font-size:12px;font-weight:800;text-transform:uppercase;margin-bottom:6px;}
+
+  /* ===== TOAST ===== */
+  .toast{
+    position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);
+    background-color:var(--ink);color:var(--yellow);padding:10px 20px;
+    border:var(--border-thick);box-shadow:var(--shadow-bubble);
+    font-family:var(--font-main);font-weight:800;font-size:13px;text-transform:uppercase;
+    opacity:0;transition:opacity .3s,transform .3s;z-index:9999;
+    pointer-events:none;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ===== MODAL ===== */
+  .hidden{display:none!important;}
+  .modal-back{
+    position:fixed;inset:0;background:rgba(10,10,10,.7);z-index:500;
+    display:flex;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal{
+    background:var(--card-bg);border:var(--border-thick);box-shadow:var(--shadow-card);
+    padding:20px;max-width:600px;width:100%;max-height:85vh;overflow-y:auto;
+  }
+  .modal h3{margin-bottom:10px;font-size:16px;text-transform:uppercase;}
+  .modal p{font-size:12px;line-height:1.6;margin-bottom:8px;}
+  .modal label{font-size:11px;font-weight:800;display:block;margin:8px 0 4px;}
+  .modal code{background:var(--yellow);padding:1px 4px;border:1px solid var(--ink);}
+
+  /* ===== CODE MIRROR ===== */
+  .CodeMirror{border:var(--border-thick);height:320px;font-size:12px;direction:ltr;text-align:left;}
+
+  /* ===== RESULT BOX ===== */
+  .result-box{
+    margin-top:10px;padding:14px;border:var(--border-thick);
+    background:var(--green);color:#0a0a0a;box-shadow:var(--shadow-bubble);
+    text-align:center;animation:popIn .3s ease;
+  }
+  .result-box a{
+    display:block;margin-top:8px;padding:10px;background:var(--ink);
+    color:var(--green);text-decoration:none;font-weight:800;font-size:13px;
+    border:var(--border-thick);word-break:break-all;direction:ltr;
+  }
+
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--yellow);border:1px solid var(--ink);}
+
+  @media (max-width:900px){.main-wrap{grid-template-columns:1fr;}.side-col{display:none;}}
+  @media (max-width:600px){
+    body{padding:12px;}.app-card{height:95vh;}
+    .header-title{font-size:12px;}
+    .app-header{padding:10px 12px;padding-top:calc(env(safe-area-inset-top) + 10px);}
+    .logo-box{width:34px;height:34px;font-size:16px;}
+    .icon-btn{width:32px;height:32px;font-size:14px;}
+    .content-area{padding:12px;}
+    .section-btn{font-size:10px;min-width:95px;padding:10px 4px;}
+  }
+</style>
+</head>
+<body>
+
+<div id="backdrop" class="backdrop" onclick="toggleSidebar(false)"></div>
+
+<aside id="sidebar" class="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">⚙️ الإعدادات</span>
+    <button onclick="toggleSidebar(false)" class="icon-btn">✕</button>
+  </div>
+  <div class="sidebar-body">
+    <div class="info-box">
+      <div class="info-box-title">🔐 GitHub Token (مشترك)</div>
+      <input id="token" type="password" placeholder="ghp_..." style="margin-bottom:6px;padding:6px;font-size:11px;">
+      <div class="row" style="gap:4px;">
+        <button id="saveTokenBtn" class="btn success" style="padding:4px;font-size:10px;">حفظ</button>
+        <button id="clearTokenBtn" class="btn danger" style="padding:4px;font-size:10px;">حذف</button>
+      </div>
+      <p style="font-size:9px;margin-top:6px;line-height:1.4;">الصلاحيات: <code>repo</code> + <code>workflow</code> + <code>pages</code></p>
+      <p style="font-size:9px;margin-top:4px;line-height:1.4;">✅ يُستخدم في كل الأقسام الأربعة</p>
+    </div>
+
+    <div class="info-box pink-bg">
+      <div class="info-box-title">👤 الحساب</div>
+      <div id="accountInfo" style="font-size:11px;font-weight:bold;">غير متصل</div>
+    </div>
+
+    <div class="info-box green-bg">
+      <div class="info-box-title">📦 المستودع الحالي</div>
+      <div id="repoStatus" style="font-size:11px;font-weight:bold;">لا يوجد</div>
+    </div>
+
+    <button onclick="openHelp()" class="btn full">📖 دليل الاستخدام</button>
+    <button onclick="resetAll()" class="btn danger full">⚠️ إعادة ضبط الكل</button>
+  </div>
+</aside>
+
+<div class="app-card">
+
+  <!-- ★ التنقل بين 4 أقسام -->
+  <nav class="section-nav">
+    <button class="section-btn active" data-section="github" onclick="switchSection('github')">
+      <span class="nav-dot"></span> 📦 إدارة المشاريع
+    </button>
+    <button class="section-btn" data-section="android" onclick="switchSection('android')">
+      <span class="nav-dot"></span> 🤖 بناء Android
+    </button>
+    <button class="section-btn" data-section="ios" onclick="switchSection('ios')">
+      <span class="nav-dot"></span> 🍏 بناء iOS
+    </button>
+    <button class="section-btn" data-section="web" onclick="switchSection('web')">
+      <span class="nav-dot"></span> 🌐 ناشر المواقع
+    </button>
+  </nav>
+
+  <!-- ============================================================
+       SECTION 1: GITHUB MANAGER
+       ============================================================ -->
+  <section id="sectionGithub" class="section">
+    <header class="app-header">
+      <div class="logo-box">✦</div>
+      <h1 class="header-title">GitHub Manager</h1>
+      <div class="health-badge" id="ghHealthBadge"><span class="dot"></span><span id="ghHealthText">غير متصل</span></div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="ghRefreshAll()" style="background:var(--green);">🔄</button>
+        <button class="icon-btn" onclick="toggleDarkMode()">🌙</button>
+        <button class="icon-btn" onclick="toggleSidebar(true)">☰</button>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <div class="tab active" data-gh-tab="repos" onclick="ghSwitchTab('repos')">📦 مستودعاتي</div>
+      <div class="tab" data-gh-tab="files" onclick="ghSwitchTab('files')">📁 ملفات</div>
+      <div class="tab" data-gh-tab="edit" onclick="ghSwitchTab('edit')">✏️ تحرير</div>
+      <div class="tab" data-gh-tab="account" onclick="ghSwitchTab('account')">👤 حسابي</div>
+      <div class="tab" data-gh-tab="history" onclick="ghSwitchTab('history')">📜 سجل</div>
+    </div>
+
+    <div class="main-wrap">
+      <div class="editor-col">
+        <main class="content-area">
+          <div id="ghTabRepos">
+            <div class="card">
+              <div class="card-title">📦 إنشاء مستودع جديد</div>
+              <div class="row">
+                <input id="newRepoName" placeholder="اسم المستودع" style="padding:8px;font-size:12px;">
+                <select id="newRepoVisibility" style="padding:8px;font-size:12px;">
+                  <option value="private">خاص</option><option value="public">عام</option>
+                </select>
+              </div>
+              <input id="newRepoDesc" placeholder="وصف (اختياري)" style="padding:8px;font-size:12px;">
+              <button id="createRepoBtn" class="btn success full">➕ إنشاء</button>
+            </div>
+            <div class="card">
+              <div class="card-title">🔍 بحث في المستودعات</div>
+              <input id="repoSearch" placeholder="اكتب للبحث..." style="padding:8px;font-size:12px;">
+              <div class="row">
+                <button onclick="loadRepos()" class="btn primary">🔄 تحديث</button>
+                <button onclick="loadAllUserRepos()" class="btn purple">🌍 كل مستودعاتي</button>
+                <button onclick="openGitHubProfile()" class="btn orange">🔗 فتح GitHub</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">📋 المستودعات</div>
+              <div id="repoList" style="max-height:340px;overflow-y:auto;">
+                <p style="font-size:11px;text-align:center;">أدخل التوكن أولاً</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="ghTabFiles" class="hidden">
+            <div class="card">
+              <div class="card-title">📁 ملفات المستودع</div>
+              <div id="currentRepoLabel" style="font-size:11px;font-weight:bold;">لم يتم اختيار مستودع</div>
+              <div class="row">
+                <input id="filePathInput" placeholder="المسار (مثال: src/app.js)" style="padding:8px;font-size:12px;">
+                <button onclick="loadFile()" class="btn primary" style="flex:0 0 auto;">📂 فتح</button>
+              </div>
+              <div class="row">
+                <button onclick="refreshFiles()" class="btn">🔄 تحديث</button>
+                <button onclick="createNewFile()" class="btn success">➕ ملف جديد</button>
+              </div>
+              <div id="fileList" style="max-height:340px;overflow-y:auto;">
+                <p style="font-size:11px;text-align:center;">اختر مستودعاً أولاً</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="ghTabEdit" class="hidden">
+            <div class="card">
+              <div class="card-title">✏️ تحرير الملف</div>
+              <div id="editingLabel" style="font-size:11px;font-weight:bold;">لم يتم فتح ملف</div>
+              <div class="row">
+                <input id="editPath" placeholder="مسار الملف" style="padding:8px;font-size:12px;">
+                <select id="editMode" style="padding:8px;font-size:12px;flex:0 0 auto;">
+                  <option value="javascript">JavaScript</option>
+                  <option value="xml">XML/HTML</option>
+                  <option value="css">CSS</option>
+                  <option value="markdown">Markdown</option>
+                  <option value="python">Python</option>
+                </select>
+              </div>
+              <textarea id="editorArea" style="min-height:320px;"></textarea>
+              <input id="commitMsg" placeholder="رسالة الالتزام" value="تحديث الملف" style="padding:8px;font-size:12px;">
+              <button onclick="saveFile()" class="btn success full">💾 حفظ (Commit)</button>
+            </div>
+          </div>
+
+          <div id="ghTabAccount" class="hidden">
+            <div class="card">
+              <div class="card-title">👤 الملف الشخصي</div>
+              <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+                <img id="avatarPreview" src="" alt="avatar" style="width:72px;height:72px;border:3px solid var(--ink);box-shadow:var(--shadow-sm);object-fit:cover;background:var(--yellow);">
+                <div style="flex:1;min-width:160px;">
+                  <div style="font-size:13px;font-weight:800;" id="profileName">—</div>
+                  <div style="font-size:11px;opacity:.75;" id="profileLogin">@—</div>
+                  <div style="font-size:11px;opacity:.75;" id="profileBio">—</div>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-title">✏️ تعديل بيانات الحساب</div>
+              <label style="font-size:11px;font-weight:800;">الاسم الظاهر</label>
+              <input id="editUserName" style="padding:8px;font-size:12px;">
+              <label style="font-size:11px;font-weight:800;">نبذة</label>
+              <input id="editUserBio" style="padding:8px;font-size:12px;">
+              <label style="font-size:11px;font-weight:800;">الشركة</label>
+              <input id="editUserCompany" style="padding:8px;font-size:12px;">
+              <label style="font-size:11px;font-weight:800;">الموقع</label>
+              <input id="editUserLocation" style="padding:8px;font-size:12px;">
+              <button onclick="saveProfile()" class="btn success full">💾 حفظ التعديلات</button>
+            </div>
+          </div>
+
+          <div id="ghTabHistory" class="hidden">
+            <div class="card">
+              <div class="card-title">📜 سجل العمليات</div>
+              <div id="ghHistoryList"></div>
+              <button onclick="ghClearHistory()" class="btn danger full" style="margin-top:8px;">🗑️ مسح السجل</button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <div class="card-title">📊 حالة الاتصال</div>
+          <div style="font-size:11px;margin-bottom:6px;">المؤشر: <b id="ghHealthPct">0%</b></div>
+          <div class="health-meter"><div class="health-fill" id="ghHealthFill"></div></div>
+          <ul id="ghHealthList" style="font-size:10px;margin-top:8px;padding-right:14px;line-height:1.6;"></ul>
+        </div>
+        <div class="card">
+          <div class="card-title">📈 إحصائيات</div>
+          <div style="font-size:11px;line-height:1.8;">
+            <div>📦 المستودعات: <b id="statRepos">0</b></div>
+            <div>📁 الملفات: <b id="statFiles">0</b></div>
+            <div>👤 الحساب: <b id="statUser">-</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 2: ANDROID BUILDER
+       ============================================================ -->
+  <section id="sectionAndroid" class="section hidden">
+    <header class="app-header android">
+      <div class="logo-box">🤖</div>
+      <h1 class="header-title">Android Builder</h1>
+      <div class="health-badge" id="androidHealthBadge"><span class="dot"></span><span id="androidHealthText">غير متصل</span></div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="toggleDarkMode()">🌙</button>
+        <button class="icon-btn" onclick="toggleSidebar(true)">☰</button>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <div class="tab active" data-android-tab="paste" onclick="androidSwitchTab('paste')">📝 لصق</div>
+      <div class="tab" data-android-tab="files" onclick="androidSwitchTab('files')">📁 ملفات</div>
+      <div class="tab" data-android-tab="build" onclick="androidSwitchTab('build')">🚀 بناء</div>
+      <div class="tab" data-android-tab="history" onclick="androidSwitchTab('history')">📜 سجل</div>
+    </div>
+
+    <div class="main-wrap">
+      <div class="editor-col">
+        <main class="content-area">
+          <div id="androidTabPaste">
+            <div class="card">
+              <div class="card-title">📝 الصق رسالة المشروع</div>
+              <textarea id="smartPaste" style="min-height:150px" placeholder="```kotlin&#10;package com.example.app&#10;...&#10;```"></textarea>
+              <button id="analyzeBtn" class="btn primary full">🔍 تحليل واستخراج</button>
+            </div>
+          </div>
+
+          <div id="androidTabFiles" class="hidden">
+            <div class="card">
+              <div class="card-title">📁 الملفات المكتشفة</div>
+              <div class="drop-zone" id="folderDropZone">
+                📂 اسحب مجلد مشروع كامل هنا
+                <input type="file" id="folderInput" webkitdirectory multiple style="display:none">
+              </div>
+              <div class="drop-zone" id="zipDropZone">
+                📦 اسحب ملف ZIP هنا
+                <input type="file" id="zipFile" accept=".zip" style="display:none">
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>#</th><th>النوع</th><th>المسار</th><th>إجراء</th></tr></thead>
+                  <tbody id="detectTableBody"></tbody>
+                </table>
+              </div>
+              <div class="row">
+                <button id="addFileBtn" class="btn">➕ إضافة</button>
+                <button id="fixAutoBtn" class="btn orange">🔧 إصلاح تلقائي</button>
+                <button id="clearDetectBtn" class="btn danger">🗑️ مسح</button>
+              </div>
+              <div style="margin-top:10px;padding:10px;border:var(--border-thick);background:var(--card-bg);">
+                <p style="font-weight:bold;font-size:11px;margin-bottom:6px;">⚙️ إعدادات إضافية</p>
+                <div class="row">
+                  <div><label style="font-size:10px;">اسم المشروع</label>
+                    <input id="projectName" placeholder="تلقائي" style="padding:6px;font-size:11px;"></div>
+                  <div><label style="font-size:10px;">Package Name</label>
+                    <input id="packageName" placeholder="com.example.app" value="com.spacelab.app" style="padding:6px;font-size:11px;"></div>
+                </div>
+              </div>
+              <button id="downloadZipBtn" class="btn purple full">⬇️ تحميل ZIP للمعاينة</button>
+              <button id="uploadBuildBtn" class="btn success full">🚀 موافق — ابنِ APK</button>
+            </div>
+          </div>
+
+          <div id="androidTabBuild" class="hidden">
+            <div class="card">
+              <div class="card-title">🚀 حالة البناء</div>
+              <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+              <div class="console" id="consoleBox"><div class="line info">Android build system ready...</div></div>
+              <div style="display:flex;gap:6px;">
+                <button onclick="exportReport()" class="btn">📄 تصدير التقرير</button>
+                <button onclick="shareProject()" class="btn purple">🔗 مشاركة</button>
+              </div>
+              <div id="downloadBox"></div>
+            </div>
+          </div>
+
+          <div id="androidTabHistory" class="hidden">
+            <div class="card">
+              <div class="card-title">📜 سجل المشاريع</div>
+              <div id="androidHistoryList"></div>
+              <button onclick="androidClearHistory()" class="btn danger full" style="margin-top:8px;">🗑️ مسح السجل</button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <div class="card-title">📊 صحة المشروع</div>
+          <div style="font-size:11px;margin-bottom:6px;">المؤشر: <b id="androidHealthPct">0%</b></div>
+          <div class="health-meter"><div class="health-fill" id="androidHealthFill"></div></div>
+          <ul id="androidHealthList" style="font-size:10px;margin-top:8px;padding-right:14px;line-height:1.6;"></ul>
+        </div>
+        <div class="card">
+          <div class="card-title">📈 مراحل البناء</div>
+          <div class="chart" id="buildChart">
+            <div class="chart-bar" data-step="upload"></div>
+            <div class="chart-bar" data-step="workflow"></div>
+            <div class="chart-bar" data-step="dispatch"></div>
+            <div class="chart-bar" data-step="build"></div>
+            <div class="chart-bar" data-step="done"></div>
+          </div>
+          <div style="font-size:10px;margin-top:4px;display:flex;justify-content:space-between;">
+            <span>رفع</span><span>GitHub</span><span>بدء</span><span>بناء</span><span>APK</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🖼️ أيقونة المشروع</div>
+          <div class="drop-zone" id="iconDropZone" style="padding:8px;">
+            🖼️ اسحب أيقونة (PNG)
+            <input type="file" id="iconFile" accept="image/png" style="display:none">
+          </div>
+          <img id="iconPreview" class="hidden" style="width:60px;height:60px;margin:auto;border:var(--border-thick);">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 3: iOS BUILDER
+       ============================================================ -->
+  <section id="sectionIos" class="section hidden">
+    <header class="app-header ios">
+      <div class="logo-box">🍏</div>
+      <h1 class="header-title">iOS Builder</h1>
+      <div class="health-badge" id="iosHealthBadge"><span class="dot"></span><span id="iosHealthText">غير متصل</span></div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="toggleDarkMode()">🌙</button>
+        <button class="icon-btn" onclick="toggleSidebar(true)">☰</button>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <div class="tab active" data-ios-tab="paste" onclick="iosSwitchTab('paste')">📝 لصق</div>
+      <div class="tab" data-ios-tab="files" onclick="iosSwitchTab('files')">📁 ملفات</div>
+      <div class="tab" data-ios-tab="build" onclick="iosSwitchTab('build')">🚀 بناء</div>
+      <div class="tab" data-ios-tab="history" onclick="iosSwitchTab('history')">📜 سجل</div>
+    </div>
+
+    <div class="main-wrap">
+      <div class="editor-col">
+        <main class="content-area">
+          <div id="iosTabPaste">
+            <div class="card">
+              <div class="card-title">📝 الصق رسالة مشروع iOS</div>
+              <textarea id="iosSmartPaste" style="min-height:150px" placeholder="```swift&#10;import SwiftUI&#10;@main struct MyApp: App { ... }&#10;```"></textarea>
+              <button id="iosAnalyzeBtn" class="btn primary full">🔍 تحليل واستخراج</button>
+            </div>
+          </div>
+
+          <div id="iosTabFiles" class="hidden">
+            <div class="card">
+              <div class="card-title">📁 الملفات المكتشفة (iOS)</div>
+              <div class="drop-zone" id="iosFolderDropZone">
+                📂 اسحب مجلد مشروع Xcode
+                <input type="file" id="iosFolderInput" webkitdirectory multiple style="display:none">
+              </div>
+              <div class="drop-zone" id="iosZipDropZone">
+                📦 اسحب ملف ZIP
+                <input type="file" id="iosZipFile" accept=".zip" style="display:none">
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>#</th><th>النوع</th><th>المسار</th><th>إجراء</th></tr></thead>
+                  <tbody id="iosDetectTableBody"></tbody>
+                </table>
+              </div>
+              <div class="row">
+                <button id="iosAddFileBtn" class="btn">➕ إضافة</button>
+                <button id="iosClearDetectBtn" class="btn danger">🗑️ مسح</button>
+              </div>
+              <div style="margin-top:10px;padding:10px;border:var(--border-thick);background:var(--card-bg);">
+                <div class="row">
+                  <div><label style="font-size:10px;">اسم المشروع</label>
+                    <input id="iosProjectName" placeholder="تلقائي" style="padding:6px;font-size:11px;"></div>
+                  <div><label style="font-size:10px;">Bundle ID</label>
+                    <input id="iosBundleId" placeholder="com.example.app" value="com.spacelab.app" style="padding:6px;font-size:11px;"></div>
+                </div>
+              </div>
+              <button id="iosDownloadZipBtn" class="btn purple full">⬇️ تحميل ZIP</button>
+              <button id="iosUploadBuildBtn" class="btn success full">🚀 موافق — ابنِ IPA</button>
+            </div>
+          </div>
+
+          <div id="iosTabBuild" class="hidden">
+            <div class="card">
+              <div class="card-title">🚀 حالة بناء iOS</div>
+              <div class="progress-wrap"><div class="progress-bar" id="iosProgressBar"></div></div>
+              <div class="console" id="iosConsoleBox"><div class="line info">iOS build system ready...</div></div>
+              <div id="iosDownloadBox"></div>
+            </div>
+          </div>
+
+          <div id="iosTabHistory" class="hidden">
+            <div class="card">
+              <div class="card-title">📜 سجل iOS</div>
+              <div id="iosHistoryList"></div>
+              <button onclick="iosClearHistory()" class="btn danger full" style="margin-top:8px;">🗑️ مسح السجل</button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <div class="card-title">📊 صحة iOS</div>
+          <div style="font-size:11px;margin-bottom:6px;">المؤشر: <b id="iosHealthPct">0%</b></div>
+          <div class="health-meter"><div class="health-fill" id="iosHealthFill"></div></div>
+          <ul id="iosHealthList" style="font-size:10px;margin-top:8px;padding-right:14px;line-height:1.6;"></ul>
+        </div>
+        <div class="card">
+          <div class="card-title">📈 مراحل البناء</div>
+          <div class="chart" id="iosBuildChart">
+            <div class="chart-bar" data-step="upload"></div>
+            <div class="chart-bar" data-step="workflow"></div>
+            <div class="chart-bar" data-step="dispatch"></div>
+            <div class="chart-bar" data-step="build"></div>
+            <div class="chart-bar" data-step="done"></div>
+          </div>
+          <div style="font-size:10px;margin-top:4px;display:flex;justify-content:space-between;">
+            <span>رفع</span><span>Xcode</span><span>بدء</span><span>بناء</span><span>IPA</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       SECTION 4: WEB PUBLISHER (ناشر المواقع)
+       ============================================================ -->
+  <section id="sectionWeb" class="section hidden">
+    <header class="app-header web">
+      <div class="logo-box">🌐</div>
+      <h1 class="header-title">Web Publisher</h1>
+      <div class="health-badge" id="webHealthBadge"><span class="dot"></span><span id="webHealthText">غير متصل</span></div>
+      <div class="header-actions">
+        <button class="icon-btn" onclick="toggleDarkMode()">🌙</button>
+        <button class="icon-btn" onclick="toggleSidebar(true)">☰</button>
+      </div>
+    </header>
+
+    <div class="filter-bar">
+      <div class="tab active" data-web-tab="paste" onclick="webSwitchTab('paste')">📝 لصق</div>
+      <div class="tab" data-web-tab="files" onclick="webSwitchTab('files')">📁 ملفات</div>
+      <div class="tab" data-web-tab="build" onclick="webSwitchTab('build')">🚀 نشر</div>
+      <div class="tab" data-web-tab="history" onclick="webSwitchTab('history')">📜 سجل</div>
+    </div>
+
+    <div class="main-wrap">
+      <div class="editor-col">
+        <main class="content-area">
+          <div id="webTabPaste">
+            <div class="card">
+              <div class="card-title">📝 الصق كود الموقع أو رسالة المشروع</div>
+              <textarea id="webSmartPaste" style="min-height:200px" placeholder="```html&#10;<!DOCTYPE html>...&#10;```&#10;&#10;أو مشروع كامل بملفات CSS/JS..."></textarea>
+              <div class="row">
+                <button id="webAnalyzeBtn" class="btn primary">🔍 تحليل واستخراج</button>
+                <button id="webQuickSingleBtn" class="btn purple">⚡ نشر كود HTML واحد</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="webTabFiles" class="hidden">
+            <div class="card">
+              <div class="card-title">📁 الملفات المكتشفة</div>
+              <div class="drop-zone" id="webFolderDropZone">
+                📂 اسحب مجلد مشروع كامل
+                <input type="file" id="webFolderInput" webkitdirectory multiple style="display:none">
+              </div>
+              <div class="drop-zone" id="webZipDropZone">
+                📦 اسحب ملف ZIP
+                <input type="file" id="webZipFile" accept=".zip" style="display:none">
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>#</th><th>النوع</th><th>المسار</th><th>إجراء</th></tr></thead>
+                  <tbody id="webDetectTableBody"></tbody>
+                </table>
+              </div>
+              <div class="row">
+                <button id="webAddFileBtn" class="btn">➕ إضافة</button>
+                <button id="webFixAutoBtn" class="btn orange">🔧 إصلاح تلقائي</button>
+                <button id="webClearDetectBtn" class="btn danger">🗑️ مسح</button>
+              </div>
+              <div style="margin-top:10px;padding:10px;border:var(--border-thick);background:var(--card-bg);">
+                <p style="font-weight:bold;font-size:11px;margin-bottom:6px;">⚙️ إعدادات إضافية</p>
+                <div class="row">
+                  <div><label style="font-size:10px;">مسار الموقع (Root)</label>
+                    <input id="webRootPath" placeholder="اتركه فارغاً للجذر" style="padding:6px;font-size:11px;"></div>
+                  <div><label style="font-size:10px;">Branch</label>
+                    <input id="webBranchName" value="main" style="padding:6px;font-size:11px;"></div>
+                </div>
+              </div>
+              <button id="webDownloadZipBtn" class="btn purple full">⬇️ تحميل ZIP</button>
+              <button id="webPublishBtn" class="btn success full">🚀 انشر على GitHub Pages</button>
+            </div>
+          </div>
+
+          <div id="webTabBuild" class="hidden">
+            <div class="card">
+              <div class="card-title">🚀 حالة النشر</div>
+              <div class="progress-wrap"><div class="progress-bar" id="webProgressBar"></div></div>
+              <div class="console" id="webConsoleBox"><div class="line info">System ready...</div></div>
+              <div class="row">
+                <button onclick="webExportReport()" class="btn">📄 تصدير التقرير</button>
+                <button onclick="webCopyUrl()" class="btn purple">🔗 نسخ الرابط</button>
+              </div>
+              <div id="webResultBox"></div>
+            </div>
+          </div>
+
+          <div id="webTabHistory" class="hidden">
+            <div class="card">
+              <div class="card-title">📜 سجل المواقع</div>
+              <div id="webHistoryList"></div>
+              <button onclick="webClearHistory()" class="btn danger full" style="margin-top:8px;">🗑️ مسح السجل</button>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <div class="card-title">📊 صحة الموقع</div>
+          <div style="font-size:11px;margin-bottom:6px;">المؤشر: <b id="webHealthPct">0%</b></div>
+          <div class="health-meter"><div class="health-fill" id="webHealthFill"></div></div>
+          <ul id="webHealthList" style="font-size:10px;margin-top:8px;padding-right:14px;line-height:1.6;"></ul>
+        </div>
+        <div class="card">
+          <div class="card-title">📈 مراحل النشر</div>
+          <div class="chart" id="webBuildChart">
+            <div class="chart-bar" data-step="upload"></div>
+            <div class="chart-bar" data-step="pages"></div>
+            <div class="chart-bar" data-step="build"></div>
+            <div class="chart-bar" data-step="done"></div>
+          </div>
+          <div style="font-size:10px;margin-top:4px;display:flex;justify-content:space-between;">
+            <span>رفع</span><span>تفعيل</span><span>بناء</span><span>تم</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">🖼️ أيقونة الموقع</div>
+          <div class="drop-zone" id="webIconDropZone" style="padding:8px;">
+            🖼️ اسحب PNG
+            <input type="file" id="webIconFile" accept="image/png,image/x-icon" style="display:none">
+          </div>
+          <img id="webIconPreview" class="hidden" style="width:60px;height:60px;margin:auto;border:var(--border-thick);">
+        </div>
+        <div class="card">
+          <div class="card-title">💡 الرابط المتوقع</div>
+          <code style="display:block;font-size:10px;margin-top:6px;padding:6px;background:var(--yellow);border:2px solid var(--ink);direction:ltr;text-align:left;word-break:break-all;" id="webUrlPreview">username.github.io/repo/</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="helpModal" class="modal-back hidden" onclick="if(event.target.id==='helpModal')closeHelp()">
+  <div class="modal">
+    <h3>📖 دليل الاستخدام</h3>
+    <p><b>🔑 التوكن المشترك:</b> يُسجَّل مرة واحدة فقط من ☰ ويُستخدم في <b>كل الأقسام الأربعة</b> تلقائياً.</p>
+    <p><b>الصلاحيات المطلوبة:</b> <code>repo</code> + <code>workflow</code> + <code>pages</code></p>
+    <p><b>1. 📦 إدارة المشاريع:</b> إنشاء/حذف/تعديل المستودعات، تحرير ملفات، تعديل حسابك.</p>
+    <p><b>2. 🤖 بناء Android:</b> لصق Kotlin/Java/XML، بناء APK عبر GitHub Actions.</p>
+    <p><b>3. 🍏 بناء iOS:</b> لصق Swift/SwiftUI، بناء IPA عبر macOS runner.</p>
+    <p><b>4. 🌐 ناشر المواقع:</b> نشر موقع على GitHub Pages في دقيقة، مع رابط فوري.</p>
+    <p><b>💡 نصيحة:</b> اربط مستودعاً من قسم "إدارة المشاريع" واستخدمه من الأقسام الأخرى مباشرة.</p>
+    <button onclick="closeHelp()" class="btn primary full" style="margin-top:10px;">فهمت</button>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   SHARED STATE (توكن واحد للكل)
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+const API = 'https://api.github.com';
+const K = {
+  token: 'sl_shared_token',
+  repo: 'sl_shared_repo',
+  theme: 'sl_shared_theme',
+  section: 'sl_shared_section',
+  ghHistory: 'sl_gh_history',
+  androidHistory: 'sl_android_history',
+  iosHistory: 'sl_ios_history',
+  webHistory: 'sl_web_history'
+};
+
+let token = localStorage.getItem(K.token) || '';
+let user = null;
+let currentRepo = JSON.parse(localStorage.getItem(K.repo) || 'null');
+let repoList = [];
+let currentSection = localStorage.getItem(K.section) || 'github';
+
+/* ============================================================
+   SECTION NAVIGATION
+   ============================================================ */
+function switchSection(name) {
+  currentSection = name;
+  localStorage.setItem(K.section, name);
+  document.querySelectorAll('.section-btn').forEach(b => b.classList.toggle('active', b.dataset.section === name));
+  document.querySelectorAll('.section').forEach(s => s.classList.add('hidden'));
+  const map = { github: 'sectionGithub', android: 'sectionAndroid', ios: 'sectionIos', web: 'sectionWeb' };
+  $(map[name]).classList.remove('hidden');
+  if (name === 'github') ghUpdateHealth();
+  if (name === 'android') androidUpdateHealth();
+  if (name === 'ios') iosUpdateHealth();
+  if (name === 'web') webUpdateHealth();
+}
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function toast(msg, color) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.backgroundColor = color || 'var(--ink)';
+  t.style.color = (color === 'var(--green)' || color === 'var(--yellow)') ? '#0a0a0a' : 'var(--yellow)';
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2500);
+}
+function toggleDarkMode() {
+  document.body.classList.toggle('dark-mode');
+  localStorage.setItem(K.theme, document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+}
+function toggleSidebar(open) {
+  $('sidebar').classList.toggle('open', open);
+  $('backdrop').classList.toggle('open', open);
+}
+function initTheme() {
+  if (localStorage.getItem(K.theme) === 'dark') document.body.classList.add('dark-mode');
+}
+
+/* ============================================================
+   API
+   ============================================================ */
+function headers() {
+  return {
+    'Authorization': `Bearer ${token}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+}
+async function gh(path, opts = {}) {
+  const r = await fetch(API + path, { ...opts, headers: { ...headers(), ...(opts.headers || {}) } });
+  const text = await r.text();
+  let data;
+  try { data = text ? JSON.parse(text) : {}; } catch { data = text; }
+  if (!r.ok) throw new Error(`${r.status} — ${data?.message || 'API error'}`);
+  return data;
+}
+async function putFile(repo, path, content, msg, branch = 'main') {
+  let b64;
+  if (typeof content === 'string') b64 = btoa(unescape(encodeURIComponent(content)));
+  else b64 = bytesToBase64(content);
+  let sha;
+  try {
+    const e = await gh(`/repos/${repo}/contents/${encodeURIComponent(path)}?ref=${branch}`);
+    sha = e.sha;
+  } catch {}
+  return gh(`/repos/${repo}/contents/${encodeURIComponent(path)}`, {
+    method: 'PUT',
+    body: JSON.stringify({ message: msg, content: b64, branch, ...(sha ? { sha } : {}) })
+  });
+}
+function bytesToBase64(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+/* ============================================================
+   AUTH (توكن واحد)
+   ============================================================ */
+async function verifyToken() {
+  try {
+    user = await gh('/user');
+    $('accountInfo').textContent = `✅ ${user.login}`;
+    $('statUser').textContent = user.login;
+    await loadRepos();
+    ghUpdateHealth();
+    androidUpdateHealth();
+    iosUpdateHealth();
+    webUpdateHealth();
+    return true;
+  } catch {
+    user = null;
+    $('accountInfo').textContent = '❌ توكن غير صالح';
+    return false;
+  }
+}
+$('saveTokenBtn').onclick = async () => {
+  const v = $('token').value.trim();
+  if (!v) return toast('⚠️ أدخل التوكن', 'var(--red)');
+  localStorage.setItem(K.token, v);
+  token = v;
+  if (await verifyToken()) toast('✅ تم حفظ التوكن (يُستخدم في كل الأقسام)', 'var(--green)');
+  else toast('❌ توكن غير صالح', 'var(--red)');
+};
+$('clearTokenBtn').onclick = () => {
+  if (!confirm('حذف التوكن؟ (سيُحذف من كل الأقسام)')) return;
+  localStorage.removeItem(K.token);
+  token = ''; user = null;
+  $('token').value = '';
+  $('accountInfo').textContent = 'غير متصل';
+  ghUpdateHealth(); androidUpdateHealth(); iosUpdateHealth(); webUpdateHealth();
+  toast('🗑️ تم الحذف', 'var(--red)');
+};
+
+/* ============================================================
+   SECTION 1: GITHUB MANAGER
+   ============================================================ */
+let ghCodeEditor = null;
+let ghFileList = [];
+let ghSelectedFile = null;
+let ghHistory = JSON.parse(localStorage.getItem(K.ghHistory) || '[]');
+
+document.addEventListener('DOMContentLoaded', () => {
+  initTheme();
+  $('token').value = token;
+
+  ghCodeEditor = CodeMirror.fromTextArea($('editorArea'), {
+    lineNumbers: true, theme: 'material-darker', mode: 'javascript',
+    matchBrackets: true, indentUnit: 2, tabSize: 2, lineWrapping: true
+  });
+  $('editMode').onchange = (e) => ghCodeEditor.setOption('mode', e.target.value);
+
+  switchSection(currentSection);
+
+  if (token) verifyToken();
+  if (currentRepo) {
+    $('repoStatus').textContent = '✅ ' + currentRepo.fullName;
+    $('currentRepoLabel').textContent = '📦 ' + currentRepo.fullName;
+    webUpdateUrlPreview();
+  }
+  if (ghHistory.length) ghRenderHistory();
+
+  initAndroidSection();
+  initIosSection();
+  initWebSection();
+});
+
+function ghSwitchTab(t) {
+  document.querySelectorAll('[data-gh-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.ghTab === t));
+  ['repos','files','edit','account','history'].forEach(x => {
+    const el = $('ghTab' + x[0].toUpperCase() + x.slice(1));
+    if (el) el.classList.toggle('hidden', x !== t);
+  });
+  if (t === 'account') ghLoadProfile();
+}
+
+async function ghRefreshAll() {
+  toast('⏳ جاري التحديث...', 'var(--blue)');
+  if (token) await verifyToken();
+  if (currentRepo) await refreshFiles();
+  ghUpdateHealth();
+  toast('✅ تم التحديث', 'var(--green)');
+}
+
+async function loadRepos() {
+  if (!token || !user) return;
+  try {
+    repoList = await gh(`/users/${user.login}/repos?per_page=100&sort=updated`);
+    ghRenderRepoList();
+    $('statRepos').textContent = repoList.length;
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+async function loadAllUserRepos() {
+  if (!token || !user) return toast('⚠️ التوكن مطلوب', 'var(--red)');
+  try {
+    repoList = await gh(`/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator`);
+    ghRenderRepoList();
+    toast(`✅ ${repoList.length} مستودع`, 'var(--green)');
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+function openGitHubProfile() {
+  if (!user) return toast('⚠️ التوكن مطلوب', 'var(--red)');
+  window.open('https://github.com/' + user.login, '_blank');
+}
+function ghRenderRepoList(filter = '') {
+  const list = $('repoList');
+  const f = filter.trim().toLowerCase();
+  const filtered = f ? repoList.filter(r => r.name.toLowerCase().includes(f)) : repoList;
+  if (!filtered.length) {
+    list.innerHTML = '<p style="font-size:11px;text-align:center;">لا توجد مستودعات</p>';
+    return;
+  }
+  list.innerHTML = filtered.map(r => {
+    const active = currentRepo && currentRepo.fullName === r.full_name;
+    return `<div class="repo-item ${active ? 'active' : ''}" data-full="${r.full_name}">
+      <div style="flex:1;overflow:hidden;">
+        <b>${r.private ? '🔒' : '🌍'} ${r.name}</b><br>
+        <span class="meta">${r.description || 'بدون وصف'}</span>
+      </div>
+      <div class="item-actions">
+        <button class="mini-btn repo-del-btn" data-full="${r.full_name}">🗑️</button>
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.repo-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.mini-btn')) return;
+      const r = repoList.find(x => x.full_name === el.dataset.full);
+      if (r) ghSelectRepo(r.full_name, r.default_branch || 'main');
+    });
+  });
+  list.querySelectorAll('.repo-del-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); ghDeleteRepo(btn.dataset.full); });
+  });
+}
+$('repoSearch').oninput = (e) => ghRenderRepoList(e.target.value);
+
+function ghSelectRepo(fullName, defaultBranch) {
+  const [owner, name] = fullName.split('/');
+  currentRepo = { owner, name, fullName, defaultBranch };
+  localStorage.setItem(K.repo, JSON.stringify(currentRepo));
+  $('repoStatus').textContent = '✅ ' + fullName;
+  $('currentRepoLabel').textContent = '📦 ' + fullName;
+  webUpdateUrlPreview();
+  ghRenderRepoList();
+  ghSwitchTab('files');
+  refreshFiles();
+  ghUpdateHealth(); androidUpdateHealth(); iosUpdateHealth(); webUpdateHealth();
+  toast('✅ تم اختيار ' + fullName + ' (لكل الأقسام)', 'var(--green)');
+}
+
+$('createRepoBtn').onclick = async () => {
+  if (!token || !user) return toast('⚠️ احفظ التوكن أولاً', 'var(--red)');
+  const name = $('newRepoName').value.trim();
+  if (!name) return toast('⚠️ أدخل اسم مستودع', 'var(--red)');
+  try {
+    let repo;
+    try { repo = await gh(`/repos/${user.login}/${name}`); }
+    catch {
+      repo = await gh('/user/repos', {
+        method: 'POST',
+        body: JSON.stringify({
+          name, private: $('newRepoVisibility').value === 'private',
+          auto_init: true, description: $('newRepoDesc').value.trim() || 'SpaceLab Project'
+        })
+      });
+    }
+    ghSelectRepo(repo.full_name, repo.default_branch || 'main');
+    await loadRepos();
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+};
+
+async function ghDeleteRepo(fullName) {
+  if (!confirm(`حذف "${fullName}" نهائياً؟`)) return;
+  try {
+    await gh(`/repos/${fullName}`, { method: 'DELETE' });
+    if (currentRepo && currentRepo.fullName === fullName) {
+      currentRepo = null;
+      localStorage.removeItem(K.repo);
+      $('repoStatus').textContent = 'لا يوجد';
+      $('currentRepoLabel').textContent = 'لم يتم اختيار مستودع';
+    }
+    await loadRepos();
+    toast('✅ تم الحذف', 'var(--green)');
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+
+async function refreshFiles(path = '') {
+  if (!currentRepo) return;
+  try {
+    const data = await gh(`/repos/${currentRepo.fullName}/contents/${encodeURIComponent(path)}`);
+    ghFileList = Array.isArray(data) ? data : [data];
+    renderFileList();
+    $('statFiles').textContent = ghFileList.length;
+  } catch (e) {
+    $('fileList').innerHTML = '<p style="font-size:11px;text-align:center;">تعذر التحميل</p>';
+  }
+}
+function renderFileList() {
+  const list = $('fileList');
+  if (!ghFileList.length) { list.innerHTML = '<p style="font-size:11px;text-align:center;">المستودع فارغ</p>'; return; }
+  list.innerHTML = ghFileList.map(f => `
+    <div class="file-item" data-path="${f.path}" data-type="${f.type}" data-sha="${f.sha}">
+      <div style="flex:1;overflow:hidden;"><b>${f.type === 'dir' ? '📁' : '📄'} ${f.name}</b></div>
+      <div class="item-actions">
+        <button class="mini-btn del file-del-btn" data-path="${f.path}" data-sha="${f.sha}">🗑️</button>
+      </div>
+    </div>`).join('');
+  list.querySelectorAll('.file-item').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.mini-btn')) return;
+      if (el.dataset.type === 'dir') refreshFiles(el.dataset.path);
+      else ghLoadFileByPath(el.dataset.path);
+    });
+  });
+  list.querySelectorAll('.file-del-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => { e.stopPropagation(); ghDeleteFile(btn.dataset.path, btn.dataset.sha); });
+  });
+}
+async function ghLoadFileByPath(path) {
+  try {
+    const data = await gh(`/repos/${currentRepo.fullName}/contents/${encodeURIComponent(path)}`);
+    if (Array.isArray(data)) { ghFileList = data; renderFileList(); }
+    else {
+      ghSelectedFile = data.path;
+      $('editingLabel').textContent = '✏️ ' + data.path;
+      $('editPath').value = data.path;
+      ghCodeEditor.setValue(atob(data.content.replace(/\n/g, '')));
+      ghSwitchTab('edit');
+    }
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+function loadFile() {
+  const p = $('filePathInput').value.trim();
+  if (!p) return toast('⚠️ أدخل مساراً', 'var(--red)');
+  ghLoadFileByPath(p);
+}
+async function saveFile() {
+  if (!currentRepo) return toast('⚠️ اختر مستودعاً', 'var(--red)');
+  const path = $('editPath').value.trim();
+  if (!path) return toast('⚠️ أدخل المسار', 'var(--red)');
+  try {
+    await putFile(currentRepo.fullName, path, ghCodeEditor.getValue(), $('commitMsg').value || 'update ' + path);
+    toast('✅ تم الحفظ', 'var(--green)');
+    refreshFiles();
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+function createNewFile() {
+  const p = prompt('مسار الملف الجديد:');
+  if (!p) return;
+  $('editPath').value = p;
+  ghCodeEditor.setValue('');
+  $('editingLabel').textContent = '✏️ ' + p + ' (جديد)';
+  ghSwitchTab('edit');
+}
+async function ghDeleteFile(path, sha) {
+  if (!confirm(`حذف "${path}"؟`)) return;
+  try {
+    await gh(`/repos/${currentRepo.fullName}/contents/${encodeURIComponent(path)}`, {
+      method: 'DELETE', body: JSON.stringify({ message: `حذف ${path}`, sha })
+    });
+    toast('✅ تم الحذف', 'var(--green)');
+    refreshFiles();
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+async function ghLoadProfile() {
+  if (!token || !user) return;
+  try {
+    const u = await gh('/user');
+    user = u;
+    $('avatarPreview').src = u.avatar_url || '';
+    $('profileName').textContent = u.name || u.login;
+    $('profileLogin').textContent = '@' + u.login;
+    $('profileBio').textContent = u.bio || 'لا توجد نبذة';
+    $('editUserName').value = u.name || '';
+    $('editUserBio').value = u.bio || '';
+    $('editUserCompany').value = u.company || '';
+    $('editUserLocation').value = u.location || '';
+  } catch {}
+}
+async function saveProfile() {
+  try {
+    await gh('/user', {
+      method: 'PATCH', body: JSON.stringify({
+        name: $('editUserName').value.trim(),
+        bio: $('editUserBio').value.trim(),
+        company: $('editUserCompany').value.trim(),
+        location: $('editUserLocation').value.trim()
+      })
+    });
+    toast('✅ تم التحديث', 'var(--green)');
+    ghLoadProfile();
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+function ghUpdateHealth() {
+  let score = 0;
+  const issues = [];
+  if (token) score += 40; else issues.push('❌ لم يتم إدخال التوكن');
+  if (user) score += 30; else issues.push('❌ لم يتم التحقق من الحساب');
+  if (currentRepo) score += 20; else issues.push('⚠️ لم يتم اختيار مستودع');
+  if (ghFileList.length) score += 10; else if (currentRepo) issues.push('⚠️ المستودع فارغ');
+  $('ghHealthPct').textContent = score + '%';
+  $('ghHealthFill').style.width = score + '%';
+  $('ghHealthFill').style.background = score >= 80 ? 'var(--green)' : score >= 50 ? 'var(--yellow)' : 'var(--red)';
+  $('ghHealthList').innerHTML = issues.length ? issues.map(i => `<li>${i}</li>`).join('') : '<li>✅ كل شيء جاهز</li>';
+  $('ghHealthBadge').className = 'health-badge ' + (score >= 80 ? 'ok' : score >= 50 ? 'warn' : '');
+  $('ghHealthText').textContent = score >= 80 ? 'جاهز' : score >= 50 ? 'جزئي' : 'غير متصل';
+}
+function ghRenderHistory() {
+  const list = $('ghHistoryList');
+  if (!ghHistory.length) { list.innerHTML = '<p style="font-size:11px;text-align:center;">لا يوجد سجل</p>'; return; }
+  list.innerHTML = ghHistory.map(h => `
+    <div class="history-item">
+      <div><b>${h.action}</b><br><span class="meta">${h.detail}</span></div>
+      <span class="meta">${new Date(h.date).toLocaleString('ar-EG')}</span>
+    </div>`).join('');
+}
+function ghClearHistory() {
+  if (!confirm('مسح السجل؟')) return;
+  ghHistory = [];
+  localStorage.removeItem(K.ghHistory);
+  ghRenderHistory();
+}
+
+/* ============================================================
+   SECTION 2: ANDROID BUILDER
+   ============================================================ */
+let detectedFiles = [];
+let autoDetectedProjectName = '';
+let androidHistory = JSON.parse(localStorage.getItem(K.androidHistory) || '[]');
+let androidChart = { upload: 0, workflow: 0, dispatch: 0, build: 0, done: 0 };
+let androidPollTimer = null;
+
+function androidSwitchTab(t) {
+  document.querySelectorAll('[data-android-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.androidTab === t));
+  ['paste','files','build','history'].forEach(x => {
+    const el = $('androidTab' + x[0].toUpperCase() + x.slice(1));
+    if (el) el.classList.toggle('hidden', x !== t);
+  });
+}
+
+function initAndroidSection() {
+  $('analyzeBtn').onclick = () => {
+    const raw = $('smartPaste').value;
+    if (!raw.trim()) return toast('⚠️ الصق نصاً أولاً', 'var(--red)');
+    const files = analyzeMessage(raw);
+    if (!files.length) return toast('❌ لم يتم العثور على أكواد', 'var(--red)');
+    detectedFiles = files;
+    renderDetectTable();
+    androidUpdateHealth();
+    androidSwitchTab('files');
+    toast(`✅ ${files.length} ملف`, 'var(--green)');
+  };
+
+  const folderDropZone = $('folderDropZone');
+  folderDropZone.onclick = () => $('folderInput').click();
+  folderDropZone.ondragover = e => { e.preventDefault(); folderDropZone.classList.add('drag'); };
+  folderDropZone.ondragleave = () => folderDropZone.classList.remove('drag');
+  folderDropZone.ondrop = async e => {
+    e.preventDefault(); folderDropZone.classList.remove('drag');
+    for (const item of e.dataTransfer.items) {
+      if (item.kind === 'file') {
+        const entry = item.webkitGetAsEntry();
+        if (entry) await traverseEntry(entry);
+      }
+    }
+    renderDetectTable(); androidUpdateHealth();
+    toast('✅ تم سحب المجلد', 'var(--green)');
+  };
+  $('folderInput').onchange = async (e) => {
+    for (const f of e.target.files) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        detectedFiles.push({
+          lang: detectLanguage(ev.target.result) || 'unknown',
+          path: f.webkitRelativePath || f.name, content: ev.target.result, size: f.size
+        });
+        renderDetectTable(); androidUpdateHealth();
+      };
+      reader.readAsText(f);
+    }
+  };
+
+  const zipDropZone = $('zipDropZone');
+  zipDropZone.onclick = () => $('zipFile').click();
+  zipDropZone.ondragover = e => { e.preventDefault(); zipDropZone.classList.add('drag'); };
+  zipDropZone.ondragleave = () => zipDropZone.classList.remove('drag');
+  zipDropZone.ondrop = e => {
+    e.preventDefault(); zipDropZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) { $('zipFile').files = e.dataTransfer.files; handleZip(); }
+  };
+  $('zipFile').onchange = handleZip;
+
+  $('addFileBtn').onclick = () => {
+    const p = prompt('مسار الملف:');
+    if (!p) return;
+    detectedFiles.push({ lang: 'unknown', path: p, content: '', size: 0 });
+    renderDetectTable(); androidUpdateHealth();
+  };
+  $('clearDetectBtn').onclick = () => {
+    if (!confirm('مسح الكل؟')) return;
+    detectedFiles = []; renderDetectTable(); androidUpdateHealth();
+  };
+  $('fixAutoBtn').onclick = androidAutoFix;
+  $('downloadZipBtn').onclick = androidDownloadZip;
+  $('uploadBuildBtn').onclick = androidPublishBuild;
+
+  const iconDropZone = $('iconDropZone');
+  iconDropZone.onclick = () => $('iconFile').click();
+  iconDropZone.ondragover = e => { e.preventDefault(); iconDropZone.classList.add('drag'); };
+  iconDropZone.ondragleave = () => iconDropZone.classList.remove('drag');
+  iconDropZone.ondrop = e => {
+    e.preventDefault(); iconDropZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) { $('iconFile').files = e.dataTransfer.files; handleIcon(); }
+  };
+  $('iconFile').onchange = handleIcon;
+
+  if (androidHistory.length) androidRenderHistory();
+}
+
+function handleIcon() {
+  const f = $('iconFile').files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    $('iconPreview').src = e.target.result;
+    $('iconPreview').classList.remove('hidden');
+    toast('🖼️ تم تحميل الأيقونة', 'var(--green)');
+  };
+  reader.readAsDataURL(f);
+}
+
+function detectLanguage(code) {
+  const head = code.trim().slice(0, 800);
+  if (/^\s*(package\s+[\w.]+|import\s+(android|kotlin|androidx)\b|fun\s+main\s*\(|class\s+\w+\s*:\s*(AppCompatActivity|Activity|Application|Fragment)\b)/m.test(head)) return 'kotlin';
+  if (/^\s*(package\s+[\w.]+;|import\s+android\.|public\s+class\s+\w+|public\s+static\s+void\s+main)/m.test(head)) return 'java';
+  if (/^\s*(import\s+(SwiftUI|UIKit|Foundation)|@main\s+struct|struct\s+\w+\s*:\s*View)/m.test(head)) return 'swift';
+  if (/^\s*(plugins\s*\{|dependencies\s*\{|android\s*\{|apply\s+plugin)/m.test(head) || /implementation\s+['"]/.test(head)) return 'gradle';
+  if (/^<\?xml/.test(head) && /<manifest/.test(head)) return 'xml';
+  if (/^<\?xml/.test(head) && /<(LinearLayout|RelativeLayout|ConstraintLayout|TextView|Button)/.test(head)) return 'xml';
+  if (/^name\s*:/m.test(head) && /^on\s*:/m.test(head) && /^jobs\s*:/m.test(head)) return 'yaml';
+  if (/^\s*[\[{]/.test(head)) { try { JSON.parse(code); return 'json'; } catch {} }
+  return 'unknown';
+}
+function inferFileName(code, lang, idx) {
+  const cls = code.match(/(?:class|object|interface|enum class|data class|struct)\s+([A-Za-z_][A-Za-z0-9_]*)/);
+  if ((lang === 'kotlin' || lang === 'java') && cls) return cls[1] + (lang === 'kotlin' ? '.kt' : '.java');
+  if (lang === 'swift' && cls) return cls[1] + '.swift';
+  if (lang === 'kotlin') return `Main${idx}.kt`;
+  if (lang === 'java') return `Main${idx}.java`;
+  if (lang === 'swift') return `ContentView${idx}.swift`;
+  if (lang === 'xml') return /<manifest/.test(code) ? 'AndroidManifest.xml' : `layout_${idx}.xml`;
+  if (lang === 'gradle') return 'build.gradle.kts';
+  if (lang === 'json') return 'metadata.json';
+  return `file${idx}.${lang === 'unknown' ? 'txt' : lang}`;
+}
+function analyzeMessage(raw) {
+  const text = raw.replace(/\r\n/g, '\n');
+  const regex = /```([a-zA-Z0-9_+-]*)\s*\n([\s\S]*?)\n```/g;
+  const blocks = [];
+  let m;
+  while ((m = regex.exec(text)) !== null) {
+    const declared = (m[1] || '').toLowerCase();
+    const code = m[2];
+    if (!code.trim()) continue;
+    const detected = declared || detectLanguage(code);
+    blocks.push({ lang: detected === 'text' ? detectLanguage(code) : detected, code });
+  }
+  const files = [];
+  blocks.forEach((b, i) => {
+    const path = inferFileName(b.code, b.lang, i + 1);
+    files.push({ lang: b.lang, path, content: b.code, size: new Blob([b.code]).size });
+  });
+  return files;
+}
+async function traverseEntry(entry, base = '') {
+  if (entry.isFile) {
+    return new Promise((res) => {
+      entry.file((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          detectedFiles.push({
+            lang: detectLanguage(ev.target.result) || 'unknown',
+            path: base + file.name, content: ev.target.result, size: file.size
+          });
+          res();
+        };
+        reader.readAsText(file);
+      });
+    });
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const entries = await new Promise(res => reader.readEntries(res));
+    for (const e of entries) await traverseEntry(e, base + entry.name + '/');
+  }
+}
+async function handleZip() {
+  const f = $('zipFile').files[0];
+  if (!f) return;
+  toast('⏳ فك الضغط...');
+  const z = await JSZip.loadAsync(f);
+  const entries = Object.values(z.files).filter(e => !e.dir);
+  for (const entry of entries) {
+    const text = await z.file(entry.name).async('string');
+    detectedFiles.push({
+      lang: detectLanguage(text) || 'unknown',
+      path: entry.name, content: text, size: text.length
+    });
+  }
+  renderDetectTable(); androidUpdateHealth();
+  toast(`✅ ${entries.length} ملف من ZIP`, 'var(--green)');
+}
+function renderDetectTable() {
+  const tbody = $('detectTableBody');
+  tbody.innerHTML = '';
+  detectedFiles.forEach((f, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td>
+      <td><span class="lang-badge ${f.lang}">${f.lang}</span></td>
+      <td><input type="text" value="${f.path.replace(/"/g,'&quot;')}" data-idx="${i}" style="padding:2px;font-size:10px;width:100%;border:1px solid var(--ink);background:transparent;color:inherit;"></td>
+      <td><button class="mini-btn del" onclick="window.__androidDel(${i})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('input').forEach(inp => {
+    inp.oninput = (e) => { detectedFiles[+e.target.dataset.idx].path = e.target.value; };
+  });
+}
+window.__androidDel = (i) => { detectedFiles.splice(i, 1); renderDetectTable(); androidUpdateHealth(); };
+
+function androidAutoFix() {
+  if (!detectedFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  let fixed = 0;
+  detectedFiles.forEach(f => {
+    const old = f.path;
+    f.path = f.path.replace(/\s+/g, '_').replace(/[^\w.\-\/]/g, '').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
+    if (f.path !== old) fixed++;
+  });
+  if (!detectedFiles.some(f => f.path.endsWith('AndroidManifest.xml'))) {
+    const pkg = $('packageName').value.trim() || 'com.spacelab.app';
+    detectedFiles.push({
+      lang: 'xml', path: 'app/src/main/AndroidManifest.xml',
+      content: `<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="${pkg}">
+    <application android:allowBackup="true" android:label="MyApp"
+        android:theme="@style/Theme.AppCompat.Light.DarkActionBar">
+        <activity android:name=".MainActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>`, size: 0
+    });
+    fixed++;
+  }
+  if (!detectedFiles.some(f => f.lang === 'gradle' || f.path.includes('build.gradle'))) {
+    detectedFiles.push({
+      lang: 'gradle', path: 'app/build.gradle.kts',
+      content: `plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+android {
+    namespace = "${$('packageName').value.trim() || 'com.spacelab.app'}"
+    compileSdk = 34
+    defaultConfig {
+        applicationId = "${$('packageName').value.trim() || 'com.spacelab.app'}"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+    }
+}
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.6.1")
+    implementation("androidx.core:core-ktx:1.12.0")
+}`, size: 0
+    });
+    fixed++;
+  }
+  renderDetectTable(); androidUpdateHealth();
+  toast(`🔧 تم إصلاح ${fixed} ملف`, 'var(--green)');
+}
+
+async function androidDownloadZip() {
+  if (!detectedFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  const projName = $('projectName').value.trim() || autoDetectedProjectName || 'MyApp';
+  const zip = new JSZip();
+  detectedFiles.forEach(f => zip.file(f.path, f.content));
+  zip.file('settings.gradle.kts', generateSettingsGradle(projName));
+  zip.file('build.gradle.kts', generateRootGradle());
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${projName}.zip`;
+  a.click();
+  toast('⬇️ تم التحميل', 'var(--green)');
+}
+
+function generateRootGradle() {
+  return `plugins {
+    id("com.android.application") version "8.2.0" apply false
+    id("org.jetbrains.kotlin.android") version "1.9.20" apply false
+}`;
+}
+function generateSettingsGradle(projName) {
+  return `pluginManagement {
+    repositories { google(); mavenCentral(); gradlePluginPortal() }
+}
+dependencyResolutionManagement {
+    repositories { google(); mavenCentral() }
+}
+rootProject.name = "${projName}"
+include(":app")
+`;
+}
+function generateAndroidWorkflow(projName) {
+  return `name: Build Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      project_name:
+        required: true
+        default: '${projName}'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: 'temurin', java-version: '17' }
+      - uses: gradle/gradle-build-action@v3
+      - name: Build Debug APK
+        run: |
+          chmod +x ./gradlew || true
+          if [ -f ./gradlew ]; then ./gradlew assembleDebug --no-daemon
+          else gradle assembleDebug --no-daemon || true; fi
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: App-APK
+          path: '**/build/outputs/apk/**/*.apk'
+          retention-days: 7`;
+}
+
+async function androidPublishBuild() {
+  if (!currentRepo) return toast('⚠️ اربط مستودعاً من قسم "إدارة المشاريع" أولاً', 'var(--red)');
+  if (!detectedFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  const projName = $('projectName').value.trim() || autoDetectedProjectName || currentRepo.name;
+
+  androidSwitchTab('build');
+  $('consoleBox').innerHTML = '<div class="line info">Starting Android build...</div>';
+  $('downloadBox').innerHTML = '';
+  androidChart = { upload: 0, workflow: 0, dispatch: 0, build: 0, done: 0 };
+  androidUpdateChart(); androidSetProgress(0);
+  $('uploadBuildBtn').disabled = true;
+
+  try {
+    let done = 0;
+    for (const f of detectedFiles) {
+      androidLog(`📤 ${f.path}`);
+      await putFile(currentRepo.fullName, f.path, f.content, `feat: add ${f.path}`, currentRepo.defaultBranch || 'main');
+      done++;
+      androidSetProgress(Math.floor((done / detectedFiles.length) * 40));
+      androidChart.upload = (done / detectedFiles.length) * 100;
+      androidUpdateChart();
+    }
+    await putFile(currentRepo.fullName, 'settings.gradle.kts', generateSettingsGradle(projName), 'build: settings', currentRepo.defaultBranch || 'main');
+    await putFile(currentRepo.fullName, 'build.gradle.kts', generateRootGradle(), 'build: root gradle', currentRepo.defaultBranch || 'main');
+    await putFile(currentRepo.fullName, 'gradle.properties', 'org.gradle.jvmargs=-Xmx2048m\nandroid.useAndroidX=true\n', 'build: props', currentRepo.defaultBranch || 'main');
+    await putFile(currentRepo.fullName, '.github/workflows/build.yml', generateAndroidWorkflow(projName), 'ci: workflow', currentRepo.defaultBranch || 'main');
+    androidLog('✅ Files uploaded', 'success');
+
+    androidLog('⏳ Waiting for workflow...');
+    androidSetProgress(45);
+    let ready = false, attempts = 0;
+    while (!ready && attempts < 10) {
+      await new Promise(r => setTimeout(r, 3000));
+      try { await gh(`/repos/${currentRepo.fullName}/actions/workflows/build.yml`); ready = true; }
+      catch (e) { if (!e.message.includes('404')) throw e; attempts++; androidLog(`Retry ${attempts}/10`); }
+    }
+    if (!ready) throw new Error('Workflow not registered');
+    androidChart.workflow = 100; androidUpdateChart();
+
+    androidLog('🚀 Dispatching...');
+    androidSetProgress(65);
+    await gh(`/repos/${currentRepo.fullName}/actions/workflows/build.yml/dispatches`, {
+      method: 'POST',
+      body: JSON.stringify({ ref: currentRepo.defaultBranch || 'main', inputs: { project_name: projName } })
+    });
+    androidChart.dispatch = 100; androidUpdateChart();
+    androidLog('✅ Dispatched', 'success');
+    androidSetProgress(70);
+    androidStartPolling(projName);
+  } catch (e) {
+    androidLog(`❌ ${e.message}`, 'error');
+    androidSetProgress(100, 'error');
+    toast('❌ فشل', 'var(--red)');
+    $('uploadBuildBtn').disabled = false;
+  }
+}
+
+function androidStartPolling(projName) {
+  clearInterval(androidPollTimer);
+  androidPollTimer = setInterval(async () => {
+    try {
+      const data = await gh(`/repos/${currentRepo.fullName}/actions/runs?per_page=1`);
+      const run = data.workflow_runs?.[0];
+      if (!run) return;
+      if (run.status === 'queued') { androidLog('⏳ Queued...'); androidSetProgress(75); androidChart.build = 30; androidUpdateChart(); }
+      else if (run.status === 'in_progress') { androidLog('🔨 Building...'); androidSetProgress(85); androidChart.build = 70; androidUpdateChart(); }
+      else if (run.conclusion === 'success') {
+        clearInterval(androidPollTimer);
+        androidLog('✅ Build success!', 'success');
+        androidSetProgress(100, 'success');
+        androidChart.build = 100; androidChart.done = 100; androidUpdateChart();
+        await androidShowDownload(run, projName);
+        androidSaveHistory(projName, run.html_url);
+        $('uploadBuildBtn').disabled = false;
+      } else if (run.conclusion) {
+        clearInterval(androidPollTimer);
+        androidLog(`❌ ${run.conclusion}`, 'error');
+        androidSetProgress(100, 'error');
+        $('downloadBox').innerHTML = `<a href="${run.html_url}" target="_blank" class="btn danger full">فتح التفاصيل</a>`;
+        $('uploadBuildBtn').disabled = false;
+      }
+    } catch (e) { console.error(e); }
+  }, 6000);
+}
+async function androidShowDownload(run, projName) {
+  try {
+    const art = await gh(`/repos/${currentRepo.fullName}/actions/runs/${run.id}/artifacts`);
+    const artifact = art.artifacts?.[0];
+    if (!artifact) return;
+    $('downloadBox').innerHTML = `
+      <a href="#" id="dlLink" class="btn success full" style="margin-top:8px;">
+        ⬇️ تنزيل APK (${(artifact.size_in_bytes/1024/1024).toFixed(2)} MB)
+      </a>
+      <a href="${run.html_url}" target="_blank" class="btn full" style="margin-top:6px;">🔗 Actions</a>`;
+    $('dlLink').onclick = async (e) => {
+      e.preventDefault();
+      const r = await fetch(artifact.archive_download_url, { headers: headers(), redirect: 'follow' });
+      const blob = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = artifact.name + '.zip';
+      a.click();
+      toast('✅ تم التنزيل', 'var(--green)');
+    };
+  } catch (e) { console.error(e); }
+}
+function androidSetProgress(p, status = '') {
+  $('progressBar').style.width = p + '%';
+  $('progressBar').className = 'progress-bar ' + status;
+}
+function androidUpdateChart() {
+  document.querySelectorAll('#buildChart .chart-bar').forEach(b => {
+    b.style.height = (androidChart[b.dataset.step] || 0) + '%';
+  });
+}
+function androidLog(msg, type = 'info') {
+  const box = $('consoleBox');
+  const div = document.createElement('div');
+  div.className = `line ${type}`;
+  div.textContent = `> ${msg}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function androidUpdateHealth() {
+  let score = 0;
+  const issues = [];
+  const hasKotlinOrJava = detectedFiles.some(f => f.lang === 'kotlin' || f.lang === 'java');
+  const hasManifest = detectedFiles.some(f => f.path.endsWith('AndroidManifest.xml'));
+  const hasGradle = detectedFiles.some(f => f.lang === 'gradle' || f.path.includes('build.gradle'));
+  if (hasKotlinOrJava) score += 30; else issues.push('❌ لا يوجد Kotlin/Java');
+  if (hasManifest) score += 25; else issues.push('⚠️ لا يوجد AndroidManifest.xml');
+  if (hasGradle) score += 20; else issues.push('⚠️ لا يوجد build.gradle');
+  if (detectedFiles.length) score += 10;
+  if (token) score += 10; else issues.push('❌ لا يوجد توكن');
+  if (currentRepo) score += 5; else issues.push('⚠️ لا يوجد مستودع');
+  score = Math.min(100, score);
+  $('androidHealthPct').textContent = score + '%';
+  $('androidHealthFill').style.width = score + '%';
+  $('androidHealthFill').style.background = score >= 80 ? 'var(--green)' : score >= 50 ? 'var(--yellow)' : 'var(--red)';
+  $('androidHealthList').innerHTML = issues.length ? issues.map(i => `<li>${i}</li>`).join('') : '<li>✅ جاهز للبناء</li>';
+  $('androidHealthBadge').className = 'health-badge ' + (score >= 80 ? 'ok' : score >= 50 ? 'warn' : '');
+  $('androidHealthText').textContent = score >= 80 ? 'جاهز' : score >= 50 ? 'ناقص' : 'غير جاهز';
+}
+function androidSaveHistory(name, url) {
+  androidHistory.unshift({ name, url, date: new Date().toISOString() });
+  androidHistory = androidHistory.slice(0, 10);
+  localStorage.setItem(K.androidHistory, JSON.stringify(androidHistory));
+  androidRenderHistory();
+}
+function androidRenderHistory() {
+  const list = $('androidHistoryList');
+  if (!androidHistory.length) { list.innerHTML = '<p style="font-size:11px;text-align:center;">لا يوجد سجل</p>'; return; }
+  list.innerHTML = androidHistory.map(h => `
+    <div class="history-item" onclick="window.open('${h.url}', '_blank')">
+      <div><b>${h.name}</b><br><span class="meta">${new Date(h.date).toLocaleString('ar-EG')}</span></div>
+      <span>🔗</span>
+    </div>`).join('');
+}
+function androidClearHistory() {
+  if (!confirm('مسح السجل؟')) return;
+  androidHistory = [];
+  localStorage.removeItem(K.androidHistory);
+  androidRenderHistory();
+}
+
+/* ============================================================
+   SECTION 3: iOS BUILDER
+   ============================================================ */
+let iosFiles = [];
+let iosChart = { upload: 0, workflow: 0, dispatch: 0, build: 0, done: 0 };
+let iosHistory = JSON.parse(localStorage.getItem(K.iosHistory) || '[]');
+let iosPollTimer = null;
+
+function iosSwitchTab(t) {
+  document.querySelectorAll('[data-ios-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.iosTab === t));
+  ['paste','files','build','history'].forEach(x => {
+    const el = $('iosTab' + x[0].toUpperCase() + x.slice(1));
+    if (el) el.classList.toggle('hidden', x !== t);
+  });
+}
+
+function initIosSection() {
+  $('iosAnalyzeBtn').onclick = () => {
+    const raw = $('iosSmartPaste').value;
+    if (!raw.trim()) return toast('⚠️ الصق نصاً أولاً', 'var(--red)');
+    const files = analyzeMessage(raw);
+    if (!files.length) return toast('❌ لم يتم العثور على أكواد', 'var(--red)');
+    iosFiles = files;
+    iosRenderDetectTable();
+    iosUpdateHealth();
+    iosSwitchTab('files');
+    toast(`✅ ${files.length} ملف`, 'var(--green)');
+  };
+
+  const dropZone = $('iosFolderDropZone');
+  dropZone.onclick = () => $('iosFolderInput').click();
+  dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add('drag'); };
+  dropZone.ondragleave = () => dropZone.classList.remove('drag');
+  dropZone.ondrop = async e => {
+    e.preventDefault(); dropZone.classList.remove('drag');
+    for (const item of e.dataTransfer.items) {
+      if (item.kind === 'file') {
+        const entry = item.webkitGetAsEntry();
+        if (entry) await iosTraverseEntry(entry);
+      }
+    }
+    iosRenderDetectTable(); iosUpdateHealth();
+    toast('✅ تم سحب المجلد', 'var(--green)');
+  };
+  $('iosFolderInput').onchange = async (e) => {
+    for (const f of e.target.files) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        iosFiles.push({
+          lang: detectLanguage(ev.target.result) || 'unknown',
+          path: f.webkitRelativePath || f.name, content: ev.target.result, size: f.size
+        });
+        iosRenderDetectTable(); iosUpdateHealth();
+      };
+      reader.readAsText(f);
+    }
+  };
+
+  $('iosAddFileBtn').onclick = () => {
+    const p = prompt('مسار الملف:');
+    if (!p) return;
+    iosFiles.push({ lang: 'unknown', path: p, content: '', size: 0 });
+    iosRenderDetectTable(); iosUpdateHealth();
+  };
+  $('iosClearDetectBtn').onclick = () => {
+    if (!confirm('مسح الكل؟')) return;
+    iosFiles = []; iosRenderDetectTable(); iosUpdateHealth();
+  };
+  $('iosDownloadZipBtn').onclick = iosDownloadZip;
+  $('iosUploadBuildBtn').onclick = iosPublishBuild;
+
+  if (iosHistory.length) iosRenderHistory();
+}
+
+async function iosTraverseEntry(entry, base = '') {
+  if (entry.isFile) {
+    return new Promise((res) => {
+      entry.file((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          iosFiles.push({
+            lang: detectLanguage(ev.target.result) || 'unknown',
+            path: base + file.name, content: ev.target.result, size: file.size
+          });
+          res();
+        };
+        reader.readAsText(file);
+      });
+    });
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const entries = await new Promise(res => reader.readEntries(res));
+    for (const e of entries) await iosTraverseEntry(e, base + entry.name + '/');
+  }
+}
+function iosRenderDetectTable() {
+  const tbody = $('iosDetectTableBody');
+  tbody.innerHTML = '';
+  iosFiles.forEach((f, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td>
+      <td><span class="lang-badge ${f.lang}">${f.lang}</span></td>
+      <td><input type="text" value="${f.path.replace(/"/g,'&quot;')}" data-idx="${i}" style="padding:2px;font-size:10px;width:100%;border:1px solid var(--ink);background:transparent;color:inherit;"></td>
+      <td><button class="mini-btn del" onclick="window.__iosDel(${i})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('input').forEach(inp => {
+    inp.oninput = (e) => { iosFiles[+e.target.dataset.idx].path = e.target.value; };
+  });
+}
+window.__iosDel = (i) => { iosFiles.splice(i, 1); iosRenderDetectTable(); iosUpdateHealth(); };
+
+async function iosDownloadZip() {
+  if (!iosFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  const projName = $('iosProjectName').value.trim() || 'MyIOSApp';
+  const zip = new JSZip();
+  iosFiles.forEach(f => zip.file(f.path, f.content));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${projName}.zip`;
+  a.click();
+  toast('⬇️ تم التحميل', 'var(--green)');
+}
+function generateIosWorkflow(projName) {
+  return `name: Build iOS IPA
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build iOS App
+        run: |
+          xcodebuild -scheme ${projName} -configuration Release -sdk iphoneos -archivePath build/${projName}.xcarchive archive || true
+          xcodebuild -exportArchive -archivePath build/${projName}.xcarchive -exportPath build/ -exportOptionsPlist ExportOptions.plist || true
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: iOS-IPA
+          path: build/*.ipa
+          retention-days: 7`;
+}
+
+async function iosPublishBuild() {
+  if (!currentRepo) return toast('⚠️ اربط مستودعاً أولاً', 'var(--red)');
+  if (!iosFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  const projName = $('iosProjectName').value.trim() || currentRepo.name;
+
+  iosSwitchTab('build');
+  $('iosConsoleBox').innerHTML = '<div class="line info">Starting iOS build...</div>';
+  $('iosDownloadBox').innerHTML = '';
+  iosChart = { upload: 0, workflow: 0, dispatch: 0, build: 0, done: 0 };
+  iosUpdateChart(); iosSetProgress(0);
+  $('iosUploadBuildBtn').disabled = true;
+
+  try {
+    let done = 0;
+    for (const f of iosFiles) {
+      iosLog(`📤 ${f.path}`);
+      await putFile(currentRepo.fullName, f.path, f.content, `feat: add ${f.path}`, currentRepo.defaultBranch || 'main');
+      done++;
+      iosSetProgress(Math.floor((done / iosFiles.length) * 40));
+      iosChart.upload = (done / iosFiles.length) * 100;
+      iosUpdateChart();
+    }
+    await putFile(currentRepo.fullName, '.github/workflows/build-ios.yml', generateIosWorkflow(projName), 'ci: iOS workflow', currentRepo.defaultBranch || 'main');
+    iosLog('✅ Files uploaded', 'success');
+
+    iosLog('⏳ Waiting for workflow...');
+    iosSetProgress(45);
+    let ready = false, attempts = 0;
+    while (!ready && attempts < 10) {
+      await new Promise(r => setTimeout(r, 3000));
+      try { await gh(`/repos/${currentRepo.fullName}/actions/workflows/build-ios.yml`); ready = true; }
+      catch (e) { if (!e.message.includes('404')) throw e; attempts++; iosLog(`Retry ${attempts}/10`); }
+    }
+    if (!ready) throw new Error('Workflow not registered');
+    iosChart.workflow = 100; iosUpdateChart();
+
+    iosLog('🚀 Dispatching iOS build...');
+    iosSetProgress(65);
+    await gh(`/repos/${currentRepo.fullName}/actions/workflows/build-ios.yml/dispatches`, {
+      method: 'POST',
+      body: JSON.stringify({ ref: currentRepo.defaultBranch || 'main' })
+    });
+    iosChart.dispatch = 100; iosUpdateChart();
+    iosLog('✅ Dispatched', 'success');
+    iosSetProgress(70);
+    iosStartPolling(projName);
+  } catch (e) {
+    iosLog(`❌ ${e.message}`, 'error');
+    iosSetProgress(100, 'error');
+    toast('❌ فشل', 'var(--red)');
+    $('iosUploadBuildBtn').disabled = false;
+  }
+}
+
+function iosStartPolling(projName) {
+  clearInterval(iosPollTimer);
+  iosPollTimer = setInterval(async () => {
+    try {
+      const data = await gh(`/repos/${currentRepo.fullName}/actions/runs?per_page=1`);
+      const run = data.workflow_runs?.[0];
+      if (!run) return;
+      if (run.status === 'queued') { iosLog('⏳ Queued...'); iosSetProgress(75); iosChart.build = 30; iosUpdateChart(); }
+      else if (run.status === 'in_progress') { iosLog('🔨 Building...'); iosSetProgress(85); iosChart.build = 70; iosUpdateChart(); }
+      else if (run.conclusion === 'success') {
+        clearInterval(iosPollTimer);
+        iosLog('✅ Build success!', 'success');
+        iosSetProgress(100, 'success');
+        iosChart.build = 100; iosChart.done = 100; iosUpdateChart();
+        await iosShowDownload(run, projName);
+        iosSaveHistory(projName, run.html_url);
+        $('iosUploadBuildBtn').disabled = false;
+      } else if (run.conclusion) {
+        clearInterval(iosPollTimer);
+        iosLog(`❌ ${run.conclusion}`, 'error');
+        iosSetProgress(100, 'error');
+        $('iosDownloadBox').innerHTML = `<a href="${run.html_url}" target="_blank" class="btn danger full">فتح التفاصيل</a>`;
+        $('iosUploadBuildBtn').disabled = false;
+      }
+    } catch (e) { console.error(e); }
+  }, 6000);
+}
+async function iosShowDownload(run, projName) {
+  try {
+    const art = await gh(`/repos/${currentRepo.fullName}/actions/runs/${run.id}/artifacts`);
+    const artifact = art.artifacts?.[0];
+    if (!artifact) return;
+    $('iosDownloadBox').innerHTML = `
+      <a href="#" id="iosDlLink" class="btn success full" style="margin-top:8px;">
+        ⬇️ تنزيل IPA (${(artifact.size_in_bytes/1024/1024).toFixed(2)} MB)
+      </a>
+      <a href="${run.html_url}" target="_blank" class="btn full" style="margin-top:6px;">🔗 Actions</a>`;
+    $('iosDlLink').onclick = async (e) => {
+      e.preventDefault();
+      const r = await fetch(artifact.archive_download_url, { headers: headers(), redirect: 'follow' });
+      const blob = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = artifact.name + '.zip';
+      a.click();
+      toast('✅ تم التنزيل', 'var(--green)');
+    };
+  } catch (e) { console.error(e); }
+}
+function iosSetProgress(p, status = '') {
+  $('iosProgressBar').style.width = p + '%';
+  $('iosProgressBar').className = 'progress-bar ' + status;
+}
+function iosUpdateChart() {
+  document.querySelectorAll('#iosBuildChart .chart-bar').forEach(b => {
+    b.style.height = (iosChart[b.dataset.step] || 0) + '%';
+  });
+}
+function iosLog(msg, type = 'info') {
+  const box = $('iosConsoleBox');
+  const div = document.createElement('div');
+  div.className = `line ${type}`;
+  div.textContent = `> ${msg}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function iosUpdateHealth() {
+  let score = 0;
+  const issues = [];
+  const hasSwift = iosFiles.some(f => f.lang === 'swift');
+  if (hasSwift) score += 40; else issues.push('❌ لا يوجد ملف Swift');
+  if (iosFiles.length) score += 20;
+  if (token) score += 20; else issues.push('❌ لا يوجد توكن');
+  if (currentRepo) score += 20; else issues.push('⚠️ لا يوجد مستودع');
+  score = Math.min(100, score);
+  $('iosHealthPct').textContent = score + '%';
+  $('iosHealthFill').style.width = score + '%';
+  $('iosHealthFill').style.background = score >= 80 ? 'var(--green)' : score >= 50 ? 'var(--yellow)' : 'var(--red)';
+  $('iosHealthList').innerHTML = issues.length ? issues.map(i => `<li>${i}</li>`).join('') : '<li>✅ جاهز للبناء</li>';
+  $('iosHealthBadge').className = 'health-badge ' + (score >= 80 ? 'ok' : score >= 50 ? 'warn' : '');
+  $('iosHealthText').textContent = score >= 80 ? 'جاهز' : score >= 50 ? 'ناقص' : 'غير جاهز';
+}
+function iosSaveHistory(name, url) {
+  iosHistory.unshift({ name, url, date: new Date().toISOString() });
+  iosHistory = iosHistory.slice(0, 10);
+  localStorage.setItem(K.iosHistory, JSON.stringify(iosHistory));
+  iosRenderHistory();
+}
+function iosRenderHistory() {
+  const list = $('iosHistoryList');
+  if (!iosHistory.length) { list.innerHTML = '<p style="font-size:11px;text-align:center;">لا يوجد سجل</p>'; return; }
+  list.innerHTML = iosHistory.map(h => `
+    <div class="history-item" onclick="window.open('${h.url}', '_blank')">
+      <div><b>${h.name}</b><br><span class="meta">${new Date(h.date).toLocaleString('ar-EG')}</span></div>
+      <span>🔗</span>
+    </div>`).join('');
+}
+function iosClearHistory() {
+  if (!confirm('مسح السجل؟')) return;
+  iosHistory = [];
+  localStorage.removeItem(K.iosHistory);
+  iosRenderHistory();
+}
+
+/* ============================================================
+   SECTION 4: WEB PUBLISHER
+   ============================================================ */
+let webFiles = [];
+let webChart = { upload: 0, pages: 0, build: 0, done: 0 };
+let webHistory = JSON.parse(localStorage.getItem(K.webHistory) || '[]');
+let webSiteUrl = '';
+let webPollTimer = null;
+
+function webSwitchTab(t) {
+  document.querySelectorAll('[data-web-tab]').forEach(tab => tab.classList.toggle('active', tab.dataset.webTab === t));
+  ['paste','files','build','history'].forEach(x => {
+    const el = $('webTab' + x[0].toUpperCase() + x.slice(1));
+    if (el) el.classList.toggle('hidden', x !== t);
+  });
+}
+
+function webUpdateUrlPreview() {
+  if (!currentRepo) return;
+  const url = currentRepo.name.toLowerCase() === `${currentRepo.owner.toLowerCase()}.github.io`
+    ? `https://${currentRepo.owner}.github.io/`
+    : `https://${currentRepo.owner}.github.io/${currentRepo.name}/`;
+  $('webUrlPreview').textContent = url;
+}
+
+function initWebSection() {
+  $('webAnalyzeBtn').onclick = () => {
+    const raw = $('webSmartPaste').value;
+    if (!raw.trim()) return toast('⚠️ الصق نصاً أولاً', 'var(--red)');
+    try {
+      const files = webAnalyzeMessage(raw);
+      if (!files.length) return toast('❌ لم يتم العثور على أكواد', 'var(--red)');
+      webFiles = files;
+      webRenderDetectTable();
+      webUpdateHealth();
+      webSwitchTab('files');
+      toast(`✅ عُثر على ${files.length} ملف`, 'var(--green)');
+    } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+  };
+
+  $('webQuickSingleBtn').onclick = () => {
+    const raw = $('webSmartPaste').value;
+    if (!raw.trim()) return toast('⚠️ الصق الكود', 'var(--red)');
+    let code = raw;
+    const fence = raw.match(/```[a-zA-Z]*\s*\n([\s\S]*?)\n```/);
+    if (fence) code = fence[1];
+    webFiles = [{ lang: 'html', path: 'index.html', content: code, size: new Blob([code]).size }];
+    webRenderDetectTable();
+    webUpdateHealth();
+    webSwitchTab('files');
+    toast('⚡ تم إنشاء index.html', 'var(--green)');
+  };
+
+  const folderDropZone = $('webFolderDropZone');
+  folderDropZone.onclick = () => $('webFolderInput').click();
+  folderDropZone.ondragover = e => { e.preventDefault(); folderDropZone.classList.add('drag'); };
+  folderDropZone.ondragleave = () => folderDropZone.classList.remove('drag');
+  folderDropZone.ondrop = async e => {
+    e.preventDefault(); folderDropZone.classList.remove('drag');
+    for (const item of e.dataTransfer.items) {
+      if (item.kind === 'file') {
+        const entry = item.webkitGetAsEntry();
+        if (entry) await webTraverseEntry(entry);
+      }
+    }
+    webRenderDetectTable(); webUpdateHealth();
+    toast('✅ تم سحب المجلد', 'var(--green)');
+  };
+  $('webFolderInput').onchange = async (e) => {
+    for (const f of e.target.files) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const path = f.webkitRelativePath || f.name;
+        const cleanPath = path.split('/').slice(1).join('/') || path;
+        webFiles.push({
+          lang: webDetectLang(ev.target.result, cleanPath),
+          path: cleanPath, content: ev.target.result, size: f.size
+        });
+        webRenderDetectTable(); webUpdateHealth();
+      };
+      reader.readAsText(f);
+    }
+  };
+
+  const zipDropZone = $('webZipDropZone');
+  zipDropZone.onclick = () => $('webZipFile').click();
+  zipDropZone.ondragover = e => { e.preventDefault(); zipDropZone.classList.add('drag'); };
+  zipDropZone.ondragleave = () => zipDropZone.classList.remove('drag');
+  zipDropZone.ondrop = e => {
+    e.preventDefault(); zipDropZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) { $('webZipFile').files = e.dataTransfer.files; webHandleZip(); }
+  };
+  $('webZipFile').onchange = webHandleZip;
+
+  $('webAddFileBtn').onclick = () => {
+    const p = prompt('مسار الملف:');
+    if (!p) return;
+    webFiles.push({ lang: 'txt', path: p, content: '', size: 0 });
+    webRenderDetectTable(); webUpdateHealth();
+  };
+  $('webClearDetectBtn').onclick = () => {
+    if (!confirm('مسح الكل؟')) return;
+    webFiles = []; webRenderDetectTable(); webUpdateHealth();
+  };
+  $('webFixAutoBtn').onclick = webAutoFix;
+  $('webDownloadZipBtn').onclick = webDownloadZip;
+  $('webPublishBtn').onclick = webPublish;
+
+  const iconDropZone = $('webIconDropZone');
+  iconDropZone.onclick = () => $('webIconFile').click();
+  iconDropZone.ondragover = e => { e.preventDefault(); iconDropZone.classList.add('drag'); };
+  iconDropZone.ondragleave = () => iconDropZone.classList.remove('drag');
+  iconDropZone.ondrop = e => {
+    e.preventDefault(); iconDropZone.classList.remove('drag');
+    if (e.dataTransfer.files[0]) { $('webIconFile').files = e.dataTransfer.files; webHandleIcon(); }
+  };
+  $('webIconFile').onchange = webHandleIcon;
+
+  if (webHistory.length) webRenderHistory();
+  webUpdateUrlPreview();
+}
+
+function webHandleIcon() {
+  const f = $('webIconFile').files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    $('webIconPreview').src = e.target.result;
+    $('webIconPreview').classList.remove('hidden');
+    toast('🖼️ تم تحميل الأيقونة', 'var(--green)');
+  };
+  reader.readAsDataURL(f);
+}
+
+function webDetectLang(code, filename = '') {
+  const lower = filename.toLowerCase();
+  if (lower.endsWith('.html') || lower.endsWith('.htm')) return 'html';
+  if (lower.endsWith('.css')) return 'css';
+  if (lower.endsWith('.js') || lower.endsWith('.mjs')) return 'js';
+  if (lower.endsWith('.json')) return 'json';
+  if (lower.endsWith('.svg')) return 'svg';
+  if (lower.endsWith('.md')) return 'md';
+  const head = code.trim().slice(0, 500);
+  if (/^\s*<!DOCTYPE\s+html/i.test(head) || /<html[\s>]/i.test(head)) return 'html';
+  if (/^\s*[.#@]?[\w-]+\s*\{[^}]*[\w-]+\s*:/m.test(head)) return 'css';
+  if (/^\s*(import\s|export\s|const\s|let\s|var\s|function\s|document\.|window\.)/m.test(head)) return 'js';
+  if (/^\s*[\[{]/.test(head)) { try { JSON.parse(code); return 'json'; } catch {} }
+  if (/<svg[\s>]/i.test(head)) return 'svg';
+  return 'txt';
+}
+
+function webInferFileName(code, lang, idx) {
+  if (lang === 'html') return 'index.html';
+  if (lang === 'css') return /body\s*\{|:root\s*\{/.test(code) ? 'style.css' : `style${idx}.css`;
+  if (lang === 'js') return 'script.js';
+  if (lang === 'json') return 'data.json';
+  if (lang === 'svg') return 'image.svg';
+  if (lang === 'md') return 'README.md';
+  return `file${idx}.txt`;
+}
+
+function webAnalyzeMessage(raw) {
+  const text = raw.replace(/\r\n/g, '\n');
+  const regex = /```([a-zA-Z0-9_+-]*)\s*\n([\s\S]*?)\n```/g;
+  const blocks = [];
+  let m;
+  while ((m = regex.exec(text)) !== null) {
+    const declared = (m[1] || '').toLowerCase();
+    const code = m[2];
+    if (!code.trim()) continue;
+    const lang = declared || webDetectLang(code);
+    blocks.push({ lang, code });
+  }
+  if (!blocks.length && /<html[\s>]/i.test(text)) {
+    blocks.push({ lang: 'html', code: text });
+  }
+  const files = [];
+  const used = new Set();
+  blocks.forEach((b, i) => {
+    let path = webInferFileName(b.code, b.lang, i + 1);
+    let final = path, n = 2;
+    while (used.has(final)) {
+      const dot = path.lastIndexOf('.');
+      final = dot > 0 ? path.slice(0, dot) + `_${n}` + path.slice(dot) : path + `_${n}`;
+      n++;
+    }
+    used.add(final);
+    files.push({ lang: b.lang, path: final, content: b.code, size: new Blob([b.code]).size });
+  });
+  // Ensure index.html
+  const hasIndex = files.some(f => f.path === 'index.html');
+  if (!hasIndex && files.length) {
+    const htmlFile = files.find(f => f.lang === 'html');
+    if (htmlFile) htmlFile.path = 'index.html';
+  }
+  return files;
+}
+
+async function webTraverseEntry(entry, base = '') {
+  if (entry.isFile) {
+    return new Promise((res) => {
+      entry.file((file) => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          webFiles.push({
+            lang: webDetectLang(ev.target.result, file.name),
+            path: base + file.name, content: ev.target.result, size: file.size
+          });
+          res();
+        };
+        reader.readAsText(file);
+      });
+    });
+  } else if (entry.isDirectory) {
+    const reader = entry.createReader();
+    const entries = await new Promise(res => reader.readEntries(res));
+    for (const e of entries) await webTraverseEntry(e, base + entry.name + '/');
+  }
+}
+
+async function webHandleZip() {
+  const f = $('webZipFile').files[0];
+  if (!f) return;
+  toast('⏳ فك الضغط...');
+  try {
+    const z = await JSZip.loadAsync(f);
+    const entries = Object.values(z.files).filter(e => !e.dir);
+    const topDirs = new Set();
+    entries.forEach(e => { const top = e.name.split('/')[0]; if (e.name.includes('/')) topDirs.add(top); });
+    const singleTop = topDirs.size === 1 && entries.every(e => e.name.startsWith([...topDirs][0] + '/'));
+    const strip = singleTop ? [...topDirs][0] + '/' : '';
+    for (const entry of entries) {
+      if (/\.(png|jpg|jpeg|gif|webp|ico|woff2?|ttf|eot|mp4|mp3)$/i.test(entry.name)) continue;
+      const text = await z.file(entry.name).async('string');
+      const path = entry.name.startsWith(strip) ? entry.name.slice(strip.length) : entry.name;
+      webFiles.push({
+        lang: webDetectLang(text, path), path, content: text, size: text.length
+      });
+    }
+    webRenderDetectTable(); webUpdateHealth();
+    toast(`✅ ${entries.length} ملف من ZIP`, 'var(--green)');
+  } catch (e) { toast('❌ ' + e.message, 'var(--red)'); }
+}
+
+function webRenderDetectTable() {
+  const tbody = $('webDetectTableBody');
+  tbody.innerHTML = '';
+  webFiles.forEach((f, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${i+1}</td>
+      <td><span class="lang-badge ${f.lang}">${f.lang}</span></td>
+      <td><input type="text" value="${f.path.replace(/"/g,'&quot;')}" data-idx="${i}" style="padding:2px;font-size:10px;width:100%;border:1px solid var(--ink);background:transparent;color:inherit;"></td>
+      <td><button class="mini-btn del" onclick="window.__webDel(${i})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('input').forEach(inp => {
+    inp.oninput = (e) => { webFiles[+e.target.dataset.idx].path = e.target.value; };
+  });
+}
+window.__webDel = (i) => { webFiles.splice(i, 1); webRenderDetectTable(); webUpdateHealth(); };
+
+function webAutoFix() {
+  if (!webFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  let fixed = 0;
+  webFiles.forEach(f => {
+    const old = f.path;
+    f.path = f.path.replace(/\s+/g, '-').replace(/[^\w.\-\/]/g, '').replace(/\/+/g, '/').replace(/^\/|\/$/g, '');
+    if (f.path !== old) fixed++;
+  });
+  const hasIndex = webFiles.some(f => /(^|\/)index\.html?$/i.test(f.path));
+  if (!hasIndex) {
+    const htmlFile = webFiles.find(f => f.lang === 'html');
+    if (htmlFile) { htmlFile.path = 'index.html'; fixed++; }
+    else {
+      webFiles.unshift({ lang: 'html', path: 'index.html', content: '<!DOCTYPE html>\n<html><head><meta charset="UTF-8"><title>My Site</title></head><body><h1>Hello</h1></body></html>', size: 0 });
+      fixed++;
+    }
+  }
+  webRenderDetectTable(); webUpdateHealth();
+  toast(`🔧 تم إصلاح ${fixed} ملف`, 'var(--green)');
+}
+
+async function webDownloadZip() {
+  if (!webFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  const zip = new JSZip();
+  webFiles.forEach(f => zip.file(f.path, f.content));
+  const blob = await zip.generateAsync({ type: 'blob' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (currentRepo?.name || 'website') + '.zip';
+  a.click();
+  toast('⬇️ تم التحميل', 'var(--green)');
+}
+
+async function webPublish() {
+  if (!currentRepo) return toast('⚠️ اربط مستودعاً أولاً', 'var(--red)');
+  if (!webFiles.length) return toast('⚠️ لا توجد ملفات', 'var(--red)');
+  const rootPath = $('webRootPath').value.trim().replace(/^\/|\/$/g, '');
+  const branch = $('webBranchName').value.trim() || currentRepo.defaultBranch || 'main';
+
+  webSwitchTab('build');
+  $('webConsoleBox').innerHTML = '<div class="line info">Starting deploy...</div>';
+  $('webResultBox').innerHTML = '';
+  webChart = { upload: 0, pages: 0, build: 0, done: 0 };
+  webUpdateChart();
+  webSetProgress(0);
+  $('webPublishBtn').disabled = true;
+
+  try {
+    webLog(`Uploading ${webFiles.length} files...`);
+    let done = 0;
+    for (const f of webFiles) {
+      const fullPath = rootPath ? `${rootPath}/${f.path}` : f.path;
+      webLog(`→ ${fullPath}`);
+      await putFile(currentRepo.fullName, fullPath, f.content, `Add ${fullPath}`, branch);
+      done++;
+      webSetProgress(Math.floor((done / webFiles.length) * 60));
+      webChart.upload = (done / webFiles.length) * 100;
+      webUpdateChart();
+    }
+    webLog('✅ Files uploaded', 'success');
+    webSetProgress(65);
+
+    webLog('Enabling GitHub Pages...');
+    webChart.pages = 30; webUpdateChart();
+    try {
+      await gh(`/repos/${currentRepo.fullName}/pages`, {
+        method: 'POST',
+        body: JSON.stringify({ source: { branch, path: rootPath ? `/${rootPath}` : '/' } })
+      });
+      webLog('✅ Pages enabled', 'success');
+    } catch (e) {
+      if (e.message.includes('409') || /already/i.test(e.message)) {
+        try {
+          await gh(`/repos/${currentRepo.fullName}/pages`, {
+            method: 'PUT',
+            body: JSON.stringify({ source: { branch, path: rootPath ? `/${rootPath}` : '/' } })
+          });
+          webLog('✅ Pages updated', 'success');
+        } catch (e2) { webLog(`⚠️ Pages: ${e2.message}`, 'warn'); }
+      } else {
+        webLog(`⚠️ Pages API: ${e.message}`, 'warn');
+      }
+    }
+    webChart.pages = 100; webUpdateChart();
+    webSetProgress(80);
+
+    webLog('Waiting for Pages build...');
+    const url = currentRepo.name.toLowerCase() === `${currentRepo.owner.toLowerCase()}.github.io`
+      ? `https://${currentRepo.owner}.github.io/`
+      : `https://${currentRepo.owner}.github.io/${currentRepo.name}/`;
+    webSiteUrl = url + (rootPath ? rootPath + '/' : '');
+
+    webStartPolling(webSiteUrl);
+  } catch (e) {
+    webLog(`❌ ${e.message}`, 'error');
+    webSetProgress(100, 'error');
+    toast('❌ فشل النشر', 'var(--red)');
+    $('webPublishBtn').disabled = false;
+  }
+}
+
+function webStartPolling(url) {
+  let attempts = 0;
+  clearInterval(webPollTimer);
+  webPollTimer = setInterval(async () => {
+    attempts++;
+    webLog(`Checking build... (${attempts}/20)`);
+    try {
+      const info = await gh(`/repos/${currentRepo.fullName}/pages`).catch(() => null);
+      if (info?.status === 'built' || info?.html_url) {
+        clearInterval(webPollTimer);
+        webLog('✅ Site is live!', 'success');
+        webSetProgress(100, 'success');
+        webChart.build = 100; webChart.done = 100; webUpdateChart();
+        webShowResult(info?.html_url || url);
+        webSaveHistory(url, info?.html_url || url);
+        $('webPublishBtn').disabled = false;
+        return;
+      }
+      if (info?.status === 'errored') {
+        webLog('❌ Build errored', 'error');
+        clearInterval(webPollTimer);
+        webSetProgress(100, 'error');
+        $('webPublishBtn').disabled = false;
+        return;
+      }
+      if (attempts >= 20) {
+        clearInterval(webPollTimer);
+        webLog('⏱️ Timeout — try link manually', 'warn');
+        webSetProgress(100, 'success');
+        webChart.done = 100; webUpdateChart();
+        webShowResult(url);
+        webSaveHistory(url, url);
+        $('webPublishBtn').disabled = false;
+        return;
+      }
+      webSetProgress(Math.min(95, 80 + attempts));
+      webChart.build = Math.min(90, attempts * 5);
+      webUpdateChart();
+    } catch (e) {
+      webLog(`Poll error: ${e.message}`, 'warn');
+    }
+  }, 9000);
+}
+
+function webShowResult(url) {
+  webSiteUrl = url;
+  $('webResultBox').innerHTML = `
+    <div class="result-box">
+      🎉 موقعك جاهز على الإنترنت!
+      <a href="${url}" target="_blank">${url}</a>
+    </div>`;
+  toast('🎉 تم النشر!', 'var(--green)');
+}
+
+function webCopyUrl() {
+  if (!webSiteUrl) return toast('⚠️ لم يُنشر بعد', 'var(--red)');
+  navigator.clipboard.writeText(webSiteUrl).then(() => toast('🔗 تم النسخ', 'var(--green)'));
+}
+
+function webSetProgress(p, status = '') {
+  $('webProgressBar').style.width = p + '%';
+  $('webProgressBar').className = 'progress-bar ' + status;
+}
+function webUpdateChart() {
+  document.querySelectorAll('#webBuildChart .chart-bar').forEach(b => {
+    b.style.height = (webChart[b.dataset.step] || 0) + '%';
+  });
+}
+function webLog(msg, type = 'info') {
+  const box = $('webConsoleBox');
+  const div = document.createElement('div');
+  div.className = `line ${type}`;
+  div.textContent = `> ${msg}`;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function webUpdateHealth() {
+  let score = 0;
+  const issues = [];
+  const hasIndex = webFiles.some(f => /(^|\/)index\.html?$/i.test(f.path));
+  const hasHtml = webFiles.some(f => f.lang === 'html');
+  const hasBadPaths = webFiles.some(f => f.path.includes(' ') || /[^\w.\-\/]/.test(f.path));
+  if (hasIndex) score += 35; else issues.push('❌ لا يوجد index.html');
+  if (hasHtml) score += 20; else issues.push('❌ لا يوجد HTML');
+  if (!hasBadPaths) score += 15; else issues.push('⚠️ مسارات غير صالحة');
+  if (webFiles.length) score += 10;
+  if (token) score += 10; else issues.push('❌ لا يوجد توكن');
+  if (currentRepo) score += 10; else issues.push('⚠️ لا يوجد مستودع');
+  score = Math.min(100, score);
+  $('webHealthPct').textContent = score + '%';
+  $('webHealthFill').style.width = score + '%';
+  $('webHealthFill').style.background = score >= 80 ? 'var(--green)' : score >= 50 ? 'var(--yellow)' : 'var(--red)';
+  $('webHealthList').innerHTML = issues.length ? issues.map(i => `<li>${i}</li>`).join('') : '<li>✅ جاهز للنشر</li>';
+  $('webHealthBadge').className = 'health-badge ' + (score >= 80 ? 'ok' : score >= 50 ? 'warn' : '');
+  $('webHealthText').textContent = score >= 80 ? 'جاهز' : score >= 50 ? 'ناقص' : 'غير جاهز';
+}
+function webSaveHistory(url, htmlUrl) {
+  webHistory.unshift({ url, htmlUrl, name: currentRepo?.name || 'Website', date: new Date().toISOString() });
+  webHistory = webHistory.slice(0, 15);
+  localStorage.setItem(K.webHistory, JSON.stringify(webHistory));
+  webRenderHistory();
+}
+function webRenderHistory() {
+  const list = $('webHistoryList');
+  if (!webHistory.length) { list.innerHTML = '<p style="font-size:11px;text-align:center;">لا يوجد سجل</p>'; return; }
+  list.innerHTML = webHistory.map(h => `
+    <div class="history-item" onclick="window.open('${h.url}', '_blank')">
+      <div>
+        <b>${h.name}</b><br>
+        <span class="meta" style="direction:ltr;display:inline-block;">${h.url}</span><br>
+        <span class="meta">${new Date(h.date).toLocaleString('ar-EG')}</span>
+      </div>
+      <span>🌐</span>
+    </div>`).join('');
+}
+function webClearHistory() {
+  if (!confirm('مسح السجل؟')) return;
+  webHistory = [];
+  localStorage.removeItem(K.webHistory);
+  webRenderHistory();
+}
+function webExportReport() {
+  const logText = $('webConsoleBox').innerText;
+  const report = `SpaceLab Web — Deploy Report\n${'='.repeat(40)}\nDate: ${new Date().toLocaleString()}\nProject: ${currentRepo?.fullName || 'N/A'}\nFiles: ${webFiles.length}\nSite URL: ${webSiteUrl || 'pending'}\n${'='.repeat(40)}\n\n${logText}`;
+  const blob = new Blob([report], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'web-deploy-report.txt';
+  a.click();
+  toast('📄 تم التصدير', 'var(--green)');
+}
+
+/* ============================================================
+   UTILITIES
+   ============================================================ */
+function exportReport() {
+  const log = $('consoleBox').innerText;
+  const report = `SpaceLab Android Report\n${'='.repeat(40)}\nDate: ${new Date().toLocaleString()}\nProject: ${$('projectName').value || autoDetectedProjectName}\n${'='.repeat(40)}\n\n${log}`;
+  const blob = new Blob([report], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'android-report.txt';
+  a.click();
+}
+function shareProject() {
+  if (!currentRepo) return toast('⚠️ لا يوجد مستودع', 'var(--red)');
+  const url = `https://github.com/${currentRepo.fullName}`;
+  if (navigator.share) navigator.share({ title: 'SpaceLab Project', url });
+  else { navigator.clipboard.writeText(url); toast('🔗 تم النسخ', 'var(--green)'); }
+}
+function openHelp() { $('helpModal').classList.remove('hidden'); }
+function closeHelp() { $('helpModal').classList.add('hidden'); }
+function resetAll() {
+  if (!confirm('حذف كل الإعدادات والسجل؟')) return;
+  localStorage.clear();
+  location.reload();
+}
+</script>
+</body>
+</html>
